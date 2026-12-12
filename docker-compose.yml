@@ -2,6 +2,7 @@ services:
   mediate:
     build: .
     container_name: mediate
+    security_opt: [no-new-privileges:true]
     restart: unless-stopped
     env_file:
       - .env
