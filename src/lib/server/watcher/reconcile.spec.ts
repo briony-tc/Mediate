@@ -1,4 +1,6 @@
-import { sep } from 'node:path';
+import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, sep } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import { createDb } from '../db/client';
@@ -12,8 +14,13 @@ vi.mock('../db', () => ({ db: testDb }));
 const mockEnv: Record<string, string | undefined> = { STAGING_PATH: '/staging' };
 vi.mock('$env/dynamic/private', () => ({ env: mockEnv }));
 
-const { onFileSeen, parseJellyfinPath, parseStagingPath, recheckUnresolvedStaging } =
-	await import('./reconcile');
+const {
+	ARMED_STALE_FOLDER_MS,
+	onFileSeen,
+	parseJellyfinPath,
+	parseStagingPath,
+	recheckUnresolvedStaging
+} = await import('./reconcile');
 
 function seedDisc(overrides: Partial<typeof discs.$inferInsert> = {}) {
 	const [disc] = testDb
@@ -611,6 +618,97 @@ describe('recheckUnresolvedStaging', () => {
 		expect(updated?.status).toBe('ripping');
 		expect(updated?.stagedPath).toBe(absolute);
 		expect(testDb.select().from(unmatchedFiles).all()).toHaveLength(0);
+	});
+
+	describe('real folders on disk', () => {
+		let root: string;
+		// a staging folder holding one ripped file, both last written `ageMs` ago
+		function folder(name: string, ageMs: number) {
+			const dir = join(root, name);
+			mkdirSync(dir);
+			writeFileSync(join(dir, 't00.mkv'), '');
+			const t = (Date.now() - ageMs) / 1000;
+			utimesSync(join(dir, 't00.mkv'), t, t);
+			utimesSync(dir, t, t);
+			testDb
+				.insert(unmatchedFiles)
+				.values({ path: dir, tree: 'staging', resolution: 'unresolved' })
+				.run();
+			return dir;
+		}
+		afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+		it('does not hand an armed disc a leftover folder nobody has written to in months', () => {
+			root = mkdtempSync(join(tmpdir(), 'mls-reconcile-'));
+			mockEnv.STAGING_PATH = root;
+			const leftover = folder('C5M-0E-UT6.1_DES', 70 * 24 * 3600 * 1000);
+			const armed = seedDisc({
+				title: 'Criminal Minds',
+				mediaType: 'tv',
+				season: 9,
+				status: 'not_started',
+				armedAt: Date.now()
+			});
+
+			recheckUnresolvedStaging();
+
+			const disc = testDb
+				.select()
+				.from(discs)
+				.all()
+				.find((d) => d.id === armed.id);
+			expect(disc?.status).toBe('not_started');
+			expect(disc?.armedAt).not.toBeNull();
+			expect(
+				testDb
+					.select()
+					.from(unmatchedFiles)
+					.all()
+					.map((u) => u.path)
+			).toEqual([leftover]);
+			mockEnv.STAGING_PATH = '/staging';
+		});
+
+		it('still links an armed disc to a rip that was already running when it was armed', () => {
+			root = mkdtempSync(join(tmpdir(), 'mls-reconcile-'));
+			mockEnv.STAGING_PATH = root;
+			folder('C5M-0E-UT6.1_DES', 70 * 24 * 3600 * 1000);
+			const live = folder('CRIMINAL_MINDS_S9_D1', 60 * 1000);
+			const armed = seedDisc({
+				title: 'Criminal Minds',
+				mediaType: 'tv',
+				season: 9,
+				status: 'not_started',
+				armedAt: Date.now()
+			});
+
+			recheckUnresolvedStaging();
+
+			const disc = testDb
+				.select()
+				.from(discs)
+				.all()
+				.find((d) => d.id === armed.id);
+			expect(disc?.status).toBe('ripping');
+			expect(disc?.stagedPath).toBe(live);
+			mockEnv.STAGING_PATH = '/staging';
+		});
+
+		it('allows a folder written to a little before arming (rip started, then armed)', () => {
+			root = mkdtempSync(join(tmpdir(), 'mls-reconcile-'));
+			const live = folder('JUST_STARTED', ARMED_STALE_FOLDER_MS / 2);
+			const armed = seedDisc({ status: 'not_started', armedAt: Date.now() });
+
+			onFileSeen(live, 'JUST_STARTED', 'staging');
+
+			expect(
+				testDb
+					.select()
+					.from(discs)
+					.all()
+					.find((d) => d.id === armed.id)?.stagedPath
+			).toBe(live);
+		});
 	});
 
 	it('is a no-op when there are no unresolved staging entries', () => {

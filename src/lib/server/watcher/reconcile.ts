@@ -1,4 +1,5 @@
-import { relative, sep } from 'node:path';
+import { readdirSync, statSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
 import { and, eq, inArray, isNotNull, isNull, ne, or } from 'drizzle-orm';
 import { db } from '../db';
 import { discs, unmatchedFiles } from '../db/schema';
@@ -183,6 +184,31 @@ function resolveUnmatched(existing: typeof unmatchedFiles.$inferSelect | undefin
  * without the file itself changing - a permanently "already tried" guard
  * would leave it stuck forever even after a fix or a later scan.
  */
+/**
+ * How long before arming a staging folder may have last been written to and
+ * still be taken by the armed fast path. A rip that was already running when
+ * the disc got armed keeps writing into its folder, and a rip that starts
+ * after arming creates it fresh, so both clear this easily. A leftover from
+ * an old rip has not been touched in weeks.
+ */
+export const ARMED_STALE_FOLDER_MS = 30 * 60 * 1000;
+
+/**
+ * Newest mtime of a staging folder and its direct entries (MakeMKV writes
+ * flat, one level down), or null if it can't be read - e.g. it's already gone
+ * - in which case nothing says it's stale.
+ */
+function lastWrittenAt(absolutePath: string): number | null {
+	try {
+		return Math.max(
+			statSync(absolutePath).mtimeMs,
+			...readdirSync(absolutePath).map((name) => statSync(join(absolutePath, name)).mtimeMs)
+		);
+	} catch {
+		return null;
+	}
+}
+
 export function onFileSeen(absolutePath: string, relativePath: string, tree: Tree) {
 	// MakeMKV names a staging folder after the disc's own volume label, and two
 	// different physical discs can share the exact same label (e.g. two
@@ -267,13 +293,25 @@ export function onFileSeen(absolutePath: string, relativePath: string, tree: Tre
 	// what MakeMKV named the folder. This is the whole point of arming: it
 	// removes the guesswork (and the ambiguous/wrong-guess cases) that fuzzy
 	// matching on folder name alone can't avoid.
+	//
+	// Except a folder nothing has written to since well before the arming: an
+	// old leftover, not this disc's rip. Confirmed live 2026-11-16: arming
+	// Criminal Minds S9 D1 ran recheckUnresolvedStaging over months-old
+	// leftover folders (bonus features held back from earlier seasons), and the
+	// fast path linked the disc to the first of them, a Season 5 folder. Its
+	// real rip then had nowhere to land. A stale folder falls through to fuzzy
+	// matching like any other; rip-complete looks at it again once the real
+	// rip has written to it.
 	const armed = db
 		.select()
 		.from(discs)
 		.where(and(eq(discs.status, 'not_started'), isNotNull(discs.armedAt)))
 		.get();
+	const written = armed ? lastWrittenAt(absolutePath) : null;
+	const stale =
+		!!armed?.armedAt && written !== null && written < armed.armedAt - ARMED_STALE_FOLDER_MS;
 
-	if (armed) {
+	if (armed && !stale) {
 		applyStatusTransition(armed.id, tree, absolutePath);
 		resolveUnmatched(existingUnmatched);
 		return;
