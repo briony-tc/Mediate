@@ -31,7 +31,8 @@ export type PipelineEventKind =
 	| 'rip_needs_review'
 	| 'staging_path_misconfigured'
 	| 'jellyfin_path_misconfigured'
-	| 'tv_bonus_content_excluded';
+	| 'tv_bonus_content_excluded'
+	| 'rip_failed';
 
 export type PipelineEvent = {
 	id: number;

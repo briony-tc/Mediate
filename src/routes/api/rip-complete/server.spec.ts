@@ -152,6 +152,23 @@ describe('POST /api/rip-complete', () => {
 		expect(events[0].message).toContain('Some Unrecognized Disc');
 	});
 
+	it('clears an open rip_failed event, since a rip got all the way through', async () => {
+		testDb
+			.insert(pipelineEvents)
+			.values({ kind: 'rip_failed', message: 'Old disc: too old' })
+			.run();
+
+		await POST(makeRequest({ stagingFolderName: 'Some Unrecognized Disc' }));
+
+		const failed = testDb
+			.select()
+			.from(pipelineEvents)
+			.all()
+			.filter((e) => e.kind === 'rip_failed');
+		expect(failed).toHaveLength(1);
+		expect(failed[0].dismissedAt).not.toBeNull();
+	});
+
 	it('flags a confidently-matched rip that fails to auto-file as needs_attention', async () => {
 		const [disc] = testDb
 			.insert(discs)

@@ -30,7 +30,9 @@ STAGING_DIR="${STAGING_DIR:-/mnt/storage/media/staging}"
 APP_URL="${APP_URL:-https://mediate.example.com}"
 WEBHOOK_URL="${WEBHOOK_URL:-$APP_URL/api/rip-complete}"
 PROGRESS_WEBHOOK_URL="${PROGRESS_WEBHOOK_URL:-$APP_URL/api/rip-progress}"
+FAILURE_WEBHOOK_URL="${FAILURE_WEBHOOK_URL:-$APP_URL/api/rip-failed}"
 WEBHOOK_SECRET_FILE="${WEBHOOK_SECRET_FILE:-/opt/data/scripts/rip-webhook-secret}"
+# (Jellyfin 12+ only takes the key in the Authorization header, not X-Emby-Token.)
 # Triggers a Jellyfin library scan for whichever library (movies/tvshows) a
 # rip actually landed in, once mediate confirms it filed the
 # disc - so new content shows up without waiting for Jellyfin's own scheduled
@@ -91,9 +93,26 @@ sleep 3
 # and it's what mediate's watcher expects as the top-level
 # staging folder name. blkid reads it directly at the block-device level -
 # near-instant, no MakeMKV scan needed just for this.
+# Tells mediate this script gave up, so the disc doesn't just sit at
+# "ripping" with nothing to say why - confirmed live: an expired MakeMKV beta
+# failed every rip from 2026-10 to 2026-12 and nobody could see it. Reads the
+# secret itself because the label check below can fail before SECRET is set.
+# Best-effort, like every other report here.
+report_failure() {
+	local folder reason
+	folder=$(printf '%s' "${LABEL:-}" | sed 's/\\/\\\\/g; s/"/\\"/g')
+	reason=$(printf '%s' "$1" | tr -d '\r\n' | sed 's/\\/\\\\/g; s/"/\\"/g')
+	curl -sf -X POST "$FAILURE_WEBHOOK_URL" \
+		-H "Authorization: Bearer $(cat "$WEBHOOK_SECRET_FILE")" \
+		-H "Content-Type: application/json" \
+		-d "{\"stagingFolderName\": \"$folder\", \"reason\": \"$reason\"}" \
+		>>"$LOG_FILE" 2>&1 || log "Could not tell mediate about the failure (non-fatal)"
+}
+
 LABEL=$(blkid -o value -s LABEL "$DRIVE" 2>/dev/null)
 if [ -z "$LABEL" ]; then
 	log "Could not read a volume label from $DRIVE, aborting"
+	report_failure "Couldn't read the disc's volume label"
 	exit 1
 fi
 log "Disc label: $LABEL"
@@ -233,6 +252,9 @@ for i in "${!TITLE_LIST[@]}"; do
 	TITLE_STATUS=0
 	wait "$RIP_PID" || TITLE_STATUS=$?
 	cat "$RIP_OUTPUT" >>"$LOG_FILE"
+	# MakeMKV's last message is usually the reason (e.g. "This application
+	# version is too old."), worth passing on to mediate if this title failed.
+	LAST_MSG=$(grep -a '^MSG:' "$RIP_OUTPUT" | tail -n 1 | cut -d'"' -f2 | cut -c1-200) || LAST_MSG=""
 	rm -f "$RIP_OUTPUT"
 
 	if [ "$TITLE_STATUS" -ne 0 ]; then
@@ -251,7 +273,12 @@ if [ "$RIP_STATUS" -eq 0 ]; then
 fi
 
 if [ "$RIP_STATUS" -ne 0 ]; then
-	log "makemkvcon exited non-zero (or timed out), aborting (no webhook call)"
+	log "makemkvcon exited non-zero (or timed out), aborting (no completion webhook)"
+	if [ "$RIP_STATUS" -eq 124 ]; then
+		report_failure "MakeMKV timed out on title $TITLE_ID"
+	else
+		report_failure "MakeMKV failed on title $TITLE_ID (status $RIP_STATUS)${LAST_MSG:+: $LAST_MSG}"
+	fi
 	exit 1
 fi
 
@@ -312,14 +339,14 @@ if [ "$OUTCOME" = "promoted" ] && [ -n "$MEDIA_TYPE" ]; then
 		# pipefail report the upstream curl/jq as "failed" via SIGPIPE even
 		# when they produced the right output first.
 		LIBRARY_ID=$(curl -sf "$JELLYFIN_URL/Library/VirtualFolders" \
-			-H "X-Emby-Token: $JELLYFIN_API_KEY" 2>>"$LOG_FILE" \
+			-H "Authorization: MediaBrowser Token=\"$JELLYFIN_API_KEY\"" 2>>"$LOG_FILE" \
 			| jq -r --arg t "$COLLECTION_TYPE" '.[] | select(.CollectionType == $t) | .ItemId' \
 			| head -1) || true
 
 		if [ -n "$LIBRARY_ID" ]; then
 			curl -sf -X POST \
 				"$JELLYFIN_URL/Items/$LIBRARY_ID/Refresh?Recursive=true&ImageRefreshMode=Default&MetadataRefreshMode=Default" \
-				-H "X-Emby-Token: $JELLYFIN_API_KEY" \
+				-H "Authorization: MediaBrowser Token=\"$JELLYFIN_API_KEY\"" \
 				>>"$LOG_FILE" 2>&1 \
 				&& log "Triggered Jellyfin $COLLECTION_TYPE library refresh" \
 				|| log "Jellyfin library refresh failed (non-fatal)"
