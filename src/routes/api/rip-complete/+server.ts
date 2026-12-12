@@ -1,9 +1,9 @@
 import { join } from 'node:path';
 import { json } from '@sveltejs/kit';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, isNull } from 'drizzle-orm';
 import type { RequestHandler } from './$types';
 import { db } from '$lib/server/db';
-import { discs } from '$lib/server/db/schema';
+import { discs, pipelineEvents } from '$lib/server/db/schema';
 import { serverEnv } from '$lib/server/env';
 import { isAuthorizedRipWebhook } from '$lib/server/webhookAuth';
 import { onFileSeen } from '$lib/server/watcher/reconcile';
@@ -30,6 +30,13 @@ export const POST: RequestHandler = async ({ request }) => {
 	}
 
 	const absolutePath = join(serverEnv.STAGING_PATH, stagingFolderName);
+
+	// A rip made it all the way through, so the pipeline works again: an open
+	// rip_failed event (see api/rip-failed) is history now, whichever disc it was.
+	db.update(pipelineEvents)
+		.set({ dismissedAt: Date.now() })
+		.where(and(eq(pipelineEvents.kind, 'rip_failed'), isNull(pipelineEvents.dismissedAt)))
+		.run();
 
 	// Reuses the exact matching/auto-link logic the passive watcher uses for
 	// every other staging folder - see reconcile.ts.

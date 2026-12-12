@@ -113,7 +113,8 @@ export const pipelineEvents = sqliteTable('pipeline_events', {
 			'rip_needs_review',
 			'staging_path_misconfigured',
 			'jellyfin_path_misconfigured',
-			'tv_bonus_content_excluded'
+			'tv_bonus_content_excluded',
+			'rip_failed'
 		]
 	}).notNull(),
 	message: text('message').notNull(),

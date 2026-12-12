@@ -39,7 +39,8 @@ export const pipelineEventLabel: Record<PipelineEventKind, string> = {
 	rip_needs_review: "Rip finished but couldn't be matched to any disc",
 	staging_path_misconfigured: 'Staging path misconfigured',
 	jellyfin_path_misconfigured: 'Jellyfin path misconfigured',
-	tv_bonus_content_excluded: 'Possible bonus content excluded from episode numbering'
+	tv_bonus_content_excluded: 'Possible bonus content excluded from episode numbering',
+	rip_failed: 'Rip failed'
 };
 
 // A single-title feature-length rip can legitimately go 1-2+ hours between

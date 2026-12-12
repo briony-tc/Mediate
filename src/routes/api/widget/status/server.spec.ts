@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import { createDb } from '$lib/server/db/client';
-import { discs } from '$lib/server/db/schema';
+import { discs, pipelineEvents } from '$lib/server/db/schema';
 
 const testDb = createDb(':memory:');
 migrate(testDb, { migrationsFolder: 'drizzle' });
@@ -21,6 +21,7 @@ function makeDisc(overrides: Partial<typeof discs.$inferInsert> = {}) {
 
 afterEach(() => {
 	testDb.delete(discs).run();
+	testDb.delete(pipelineEvents).run();
 });
 
 describe('GET /api/widget/status', () => {
@@ -59,5 +60,31 @@ describe('GET /api/widget/status', () => {
 			ripTitlesTotal: 5
 		});
 		expect(data.armed).toBeNull();
+	});
+
+	it('reports a failure instead of a ripping disc that has gone quiet since', async () => {
+		makeDisc({ status: 'ripping', updatedAt: 1000 });
+		testDb
+			.insert(pipelineEvents)
+			.values({ kind: 'rip_failed', message: 'Inception: too old', createdAt: 2000 })
+			.run();
+
+		const data = await (await GET({} as Parameters<typeof GET>[0])).json();
+
+		expect(data.ripping).toBeNull();
+		expect(data.failed).toEqual({ message: 'Inception: too old', at: 2000 });
+	});
+
+	it('reports ripping again once a retry sends progress after the failure', async () => {
+		makeDisc({ status: 'ripping', updatedAt: 3000 });
+		testDb
+			.insert(pipelineEvents)
+			.values({ kind: 'rip_failed', message: 'Inception: too old', createdAt: 2000 })
+			.run();
+
+		const data = await (await GET({} as Parameters<typeof GET>[0])).json();
+
+		expect(data.ripping).toMatchObject({ title: 'Inception' });
+		expect(data.failed).toBeNull();
 	});
 });
