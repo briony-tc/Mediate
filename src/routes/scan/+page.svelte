@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import BarcodeScanner from '$lib/components/BarcodeScanner.svelte';
 	import { sessionEntriesToCsv, type ScanSessionEntry } from '$lib/csv';
+	import { failureMessage, latestOnly, postJson } from '$lib/request';
 	import type { Ownership } from '$lib/types';
 
 	const SESSION_STORAGE_KEY = 'mediate:scan-session';
@@ -20,6 +21,15 @@
 	let rawLookupTitle = $state<string | null>(null);
 	let manualQuery = $state('');
 	let focusSignal = $state(0);
+
+	// Whatever just failed, ready to run again from a "Try again" button -
+	// set alongside status 'error', cleared as soon as anything new starts.
+	let retryAction = $state<(() => void) | null>(null);
+
+	// A new scan can start while an older lookup is still in flight (the
+	// scanner isn't blocked by 'loading'), and the older one can answer last -
+	// only the newest scan/search may touch the result list or the message.
+	const lookups = latestOnly();
 
 	// TV shows are barcoded/tracked per season, but Watchmode search only
 	// returns the series - ask for a season number before confirming one.
@@ -175,8 +185,25 @@
 		previewUrls = {};
 		previewLoading = {};
 		addedEntries = [];
+		// Drops anything still in flight, so Reset also gets you out of a
+		// lookup that's taking forever.
+		lookups.start();
+		status = 'idle';
+		retryAction = null;
 		message = 'Scan a barcode to get started.';
 		focusSignal += 1;
+	}
+
+	function fail(text: string, retry: () => void) {
+		status = 'error';
+		message = text;
+		retryAction = retry;
+	}
+
+	function retry() {
+		const action = retryAction;
+		retryAction = null;
+		action?.();
 	}
 
 	function imdbUrl(imdbId: string) {
@@ -187,12 +214,22 @@
 		if (candidate.id in previewUrls || previewLoading[candidate.id]) return;
 		previewLoading = { ...previewLoading, [candidate.id]: true };
 
-		const { response, data } = await postJson('/api/preview', { watchmodeId: candidate.id });
-		previewUrls = {
-			...previewUrls,
-			[candidate.id]: response.ok ? (data.details?.posterUrl ?? null) : null
-		};
+		// A cover is a nice-to-have: any failure just means "No cover
+		// available", never an error that gets in the way of adding.
+		let posterUrl: string | null = null;
+		try {
+			const { response, data } = await postJson('/api/preview', { watchmodeId: candidate.id });
+			posterUrl = response.ok ? (data.details?.posterUrl ?? null) : null;
+		} catch {
+			posterUrl = null;
+		}
+		previewUrls = { ...previewUrls, [candidate.id]: posterUrl };
 		previewLoading = { ...previewLoading, [candidate.id]: false };
+	}
+
+	// The URL itself can be dead even when the lookup succeeded.
+	function previewFailed(candidateId: number) {
+		previewUrls = { ...previewUrls, [candidateId]: null };
 	}
 
 	function loadPreviews(list: Candidate[]) {
@@ -201,17 +238,10 @@
 		}
 	}
 
-	async function postJson(url: string, body: unknown) {
-		const response = await fetch(url, {
-			method: 'POST',
-			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify(body)
-		});
-		return { response, data: await response.json() };
-	}
-
 	async function handleScan(barcode: string) {
+		const isCurrent = lookups.start();
 		status = 'loading';
+		retryAction = null;
 		message = `Looking up ${barcode}…`;
 		currentBarcode = barcode;
 		rawLookupTitle = null;
@@ -224,11 +254,18 @@
 		discConflict = null;
 		addedEntries = [];
 
-		const { response, data } = await postJson('/api/scan', { barcode });
+		let reply;
+		try {
+			reply = await postJson('/api/scan', { barcode });
+		} catch (error) {
+			if (isCurrent()) fail(failureMessage(error, 'Lookup failed.'), () => handleScan(barcode));
+			return;
+		}
+		if (!isCurrent()) return;
+		const { response, data } = reply;
 
 		if (!response.ok) {
-			status = 'error';
-			message = data.error ?? 'Lookup failed.';
+			fail(data.error ?? 'Lookup failed.', () => handleScan(barcode));
 			return;
 		}
 
@@ -249,23 +286,37 @@
 		}
 	}
 
-	async function handleManualSearch(event: SubmitEvent) {
+	function handleManualSearch(event: SubmitEvent) {
 		event.preventDefault();
 		if (!manualQuery.trim()) return;
+		runSearch(manualQuery);
+	}
 
+	async function runSearch(query: string) {
+		const isCurrent = lookups.start();
 		status = 'loading';
-		message = `Searching for "${manualQuery}"…`;
+		retryAction = null;
+		message = `Searching for "${query}"…`;
 		currentBarcode = null;
-		rawLookupTitle = manualQuery;
+		rawLookupTitle = query;
 		pendingCandidate = null;
 		discConflict = null;
 		addedEntries = [];
 
-		const { response, data } = await postJson('/api/search', { query: manualQuery });
+		let reply;
+		try {
+			reply = await postJson('/api/search', { query });
+		} catch (error) {
+			if (!isCurrent()) return;
+			fail(failureMessage(error, 'Search failed.'), () => runSearch(query));
+			focusSignal += 1;
+			return;
+		}
+		if (!isCurrent()) return;
+		const { response, data } = reply;
 
 		if (!response.ok) {
-			status = 'error';
-			message = data.error ?? 'Search failed.';
+			fail(data.error ?? 'Search failed.', () => runSearch(query));
 			// A completed search (even a failed one) hands focus back to the
 			// hidden scanner input - otherwise the next physical barcode scan's
 			// keystrokes keep landing in this text box instead, indefinitely,
@@ -324,19 +375,34 @@
 		discCount: number | undefined = undefined,
 		ownership: Ownership | undefined = undefined
 	) {
+		// Belongs to the result list on screen now - if a new scan replaces
+		// that list while this is in flight, the add still happened (and is
+		// still logged) but mustn't overwrite the new scan's results/message.
+		const isCurrent = lookups.current();
 		status = 'loading';
+		retryAction = null;
+		const again = () => confirmCandidate(candidate, season, discNumber, discCount, ownership);
 
-		const { response, data } = await postJson('/api/confirm', {
-			watchmodeId: candidate.id,
-			barcode: currentBarcode,
-			rawLookupTitle,
-			season,
-			discNumber,
-			discCount: discCount && discCount > 1 ? discCount : undefined,
-			ownership
-		});
+		let reply;
+		try {
+			reply = await postJson('/api/confirm', {
+				watchmodeId: candidate.id,
+				barcode: currentBarcode,
+				rawLookupTitle,
+				season,
+				discNumber,
+				discCount: discCount && discCount > 1 ? discCount : undefined,
+				ownership
+			});
+		} catch (error) {
+			if (isCurrent()) fail(failureMessage(error, 'Could not save this title.'), again);
+			return;
+		}
+		const { response, data } = reply;
 
-		if (response.status === 409) {
+		if (response.status === 409 && data.disc) {
+			logSessionEntries([data.disc], true);
+			if (!isCurrent()) return;
 			status = 'idle';
 			// Whether this was a plain add (discNumber null, conflicting with an
 			// existing not-yet-numbered disc) or a specific number that turned out
@@ -349,21 +415,15 @@
 					: `"${candidate.name}"${season ? ` season ${season}` : ''} is already tracked.`;
 			discConflict = { candidate, season };
 			discNumberInput = discNumber !== null ? discNumber + 1 : 2;
-			logSessionEntries([data.disc], true);
 			clearPendingAdd();
 			return;
 		}
 
 		if (!response.ok) {
-			status = 'error';
-			message = data.error ?? 'Could not save this title.';
+			if (isCurrent()) fail(data.error ?? 'Could not save this title.', again);
 			return;
 		}
 
-		const ownershipSuffix =
-			data.disc.ownership && data.disc.ownership !== 'owned'
-				? ` (${data.disc.ownership === 'wanted' ? 'wanted' : 'digital only'})`
-				: '';
 		const createdDiscs: {
 			title: string;
 			year: number | null;
@@ -373,6 +433,13 @@
 			genres: string | null;
 			barcodeUpc: string | null;
 		}[] = data.discs ?? [data.disc];
+		logSessionEntries(createdDiscs, false);
+		if (!isCurrent()) return;
+
+		const ownershipSuffix =
+			data.disc.ownership && data.disc.ownership !== 'owned'
+				? ` (${data.disc.ownership === 'wanted' ? 'wanted' : 'digital only'})`
+				: '';
 		if (createdDiscs.length > 1) {
 			const seasonLabel = season ? ` season ${season}` : '';
 			message = `Added "${createdDiscs[0].title}"${seasonLabel} as ${createdDiscs.length} discs (Not started)${ownershipSuffix}.`;
@@ -382,7 +449,6 @@
 		}
 		status = 'idle';
 		addedEntries = [...addedEntries, { id: candidate.id, season }];
-		logSessionEntries(createdDiscs, false);
 		discConflict = null;
 		discCountInputs = { ...discCountInputs, [candidate.id]: undefined };
 		ownershipInputs = { ...ownershipInputs, [candidate.id]: 'owned' };
@@ -444,7 +510,18 @@
 	</form>
 
 	<div class="flex items-center gap-3">
-		<p class="flex-1 rounded-md bg-gray-100 p-3 text-sm dark:bg-gray-800">{message}</p>
+		<p class="flex-1 rounded-md bg-gray-100 p-3 text-sm dark:bg-gray-800" role="status">
+			{message}
+		</p>
+		{#if status === 'error' && retryAction}
+			<button
+				type="button"
+				class="rounded-md border px-3 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-800"
+				onclick={retry}
+			>
+				Try again
+			</button>
+		{/if}
 		<button
 			type="button"
 			class="rounded-md border px-3 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-800"
@@ -545,6 +622,7 @@
 								src={previewUrls[candidate.id]}
 								alt="Cover art for {candidate.name}"
 								class="h-24 w-16 flex-none rounded-sm object-cover"
+								onerror={() => previewFailed(candidate.id)}
 							/>
 						{:else if previewLoading[candidate.id]}
 							<div
