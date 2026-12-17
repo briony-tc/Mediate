@@ -32,6 +32,9 @@
 	}
 </script>
 
+<!-- inputmode="none": this gets refocused after every action, and on a phone
+     that must not pop up the on-screen keyboard. A USB scanner is a hardware
+     keyboard, which inputmode doesn't affect. -->
 <input
 	bind:this={inputEl}
 	bind:value
@@ -40,6 +43,7 @@
 	tabindex="-1"
 	aria-hidden="true"
 	autocomplete="off"
+	inputmode="none"
 	data-testid="barcode-scanner-input"
 	onkeydown={handleKeydown}
 	onblur={refocusIfNothingElseFocused}

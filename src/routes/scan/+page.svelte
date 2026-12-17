@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import BarcodeScanner from '$lib/components/BarcodeScanner.svelte';
+	import CameraScanner from '$lib/components/CameraScanner.svelte';
 	import { sessionEntriesToCsv, type ScanSessionEntry } from '$lib/csv';
 	import { failureMessage, latestOnly, postJson } from '$lib/request';
 	import type { Ownership } from '$lib/types';
@@ -286,6 +287,16 @@
 		}
 	}
 
+	function handleCameraScan(barcode: string) {
+		// Reopening the camera on the same disc while its lookup is still
+		// running shouldn't start the same lookup over again.
+		if (status === 'loading' && barcode === currentBarcode) return;
+		// Back to the hidden scanner input, as after any other scan, so a USB
+		// scanner keeps working alongside the camera.
+		focusSignal += 1;
+		handleScan(barcode);
+	}
+
 	function handleManualSearch(event: SubmitEvent) {
 		event.preventDefault();
 		if (!manualQuery.trim()) return;
@@ -470,6 +481,8 @@
 <div class="mx-auto max-w-xl space-y-6 p-6">
 	<h1 class="text-2xl font-semibold">Scan a disc</h1>
 	<p class="text-sm text-gray-500">Point the scanner at the barcode — this page is listening.</p>
+
+	<CameraScanner onScan={handleCameraScan} />
 
 	<label class="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
 		<input type="checkbox" bind:checked={sessionLoggingEnabled} />
