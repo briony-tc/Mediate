@@ -290,7 +290,10 @@
 				<span class="font-medium">Armed for next rip:</span>
 				{discLabel(armedDisc)} — waiting for the disc in the drive.
 			</p>
-			<button class="mt-2 rounded-md border px-3 py-1 text-sm" onclick={() => unarm(armedDisc!.id)}>
+			<button
+				class="mt-2 rounded-md border px-3 py-1 text-sm max-sm:min-h-11"
+				onclick={() => unarm(armedDisc!.id)}
+			>
 				Cancel
 			</button>
 		</section>
@@ -310,7 +313,7 @@
 							{new Date(event.createdAt).toLocaleString()}
 						</p>
 						<button
-							class="mt-2 rounded-md border px-3 py-1 text-sm"
+							class="mt-2 rounded-md border px-3 py-1 text-sm max-sm:min-h-11"
 							onclick={() => dismissPipelineEvent(event.id)}
 						>
 							Dismiss
@@ -340,7 +343,7 @@
 							<div class="mt-2 flex flex-wrap items-center gap-2">
 								<select
 									bind:value={selectedDiscId[file.id]}
-									class="min-w-0 flex-1 rounded-md border p-1 text-sm"
+									class="min-w-0 flex-1 rounded-md border p-1 text-sm max-sm:min-h-11"
 								>
 									<option value={undefined}>Pick a disc…</option>
 									{#each linkableDiscs() as disc (disc.id)}
@@ -348,7 +351,7 @@
 									{/each}
 								</select>
 								<button
-									class="rounded-md border px-3 py-1 text-sm"
+									class="rounded-md border px-3 py-1 text-sm max-sm:min-h-11"
 									disabled={selectedDiscId[file.id] === undefined}
 									onclick={() => link(file.id, selectedDiscId[file.id]!)}
 								>
@@ -357,7 +360,7 @@
 							</div>
 						{/if}
 						<button
-							class="mt-2 ml-2 rounded-md border px-3 py-1 text-sm"
+							class="mt-2 ml-2 rounded-md border px-3 py-1 text-sm max-sm:min-h-11"
 							onclick={() => ignore(file.id)}
 						>
 							Ignore
@@ -407,8 +410,10 @@
 			{/if}
 			<ul class="divide-y">
 				{#each visibleDiscs as disc (disc.id)}
-					<li class="flex items-center justify-between py-3">
-						<div>
+					<!-- Wraps the controls under the title once both don't fit
+					     side by side (phones), instead of squeezing the title. -->
+					<li class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3">
+						<div class="min-w-48 flex-1 break-words">
 							<p class="font-medium">
 								{disc.title}
 								{#if disc.season}<span class="text-gray-500">— Season {disc.season}</span>{/if}
@@ -456,23 +461,23 @@
 							{/if}
 						</div>
 						{#if pendingRemoveId === disc.id}
-							<div class="flex items-center gap-2 text-sm">
+							<div class="ml-auto flex items-center gap-2 text-sm">
 								<span class="text-gray-500">Remove?</span>
 								<button
-									class="rounded-md border border-red-600 px-2 py-1 text-red-600 hover:bg-red-50 dark:hover:bg-red-950"
+									class="rounded-md border border-red-600 px-2 py-1 text-red-600 hover:bg-red-50 max-sm:min-h-11 max-sm:px-3 dark:hover:bg-red-950"
 									onclick={() => removeDisc(disc.id)}
 								>
 									Confirm
 								</button>
 								<button
-									class="rounded-md border px-2 py-1"
+									class="rounded-md border px-2 py-1 max-sm:min-h-11 max-sm:px-3"
 									onclick={() => (pendingRemoveId = null)}
 								>
 									Cancel
 								</button>
 							</div>
 						{:else if pendingResetId === disc.id}
-							<div class="flex max-w-xs flex-col items-end gap-1 text-sm">
+							<div class="ml-auto flex max-w-xs flex-col items-end gap-1 text-sm">
 								<span class="text-right text-gray-500">
 									{#if disc.status === 'ripping'}
 										Only do this if the rip is actually stuck - if it's genuinely still ripping,
@@ -496,13 +501,13 @@
 								{/if}
 								<div class="flex items-center gap-2">
 									<button
-										class="rounded-md border border-red-600 px-2 py-1 text-red-600 hover:bg-red-50 dark:hover:bg-red-950"
+										class="rounded-md border border-red-600 px-2 py-1 text-red-600 hover:bg-red-50 max-sm:min-h-11 max-sm:px-3 dark:hover:bg-red-950"
 										onclick={() => resetDisc(disc.id)}
 									>
 										Confirm reset
 									</button>
 									<button
-										class="rounded-md border px-2 py-1"
+										class="rounded-md border px-2 py-1 max-sm:min-h-11 max-sm:px-3"
 										onclick={() => {
 											pendingResetId = null;
 											delete resetErrors[disc.id];
@@ -513,7 +518,7 @@
 								</div>
 							</div>
 						{:else}
-							<div class="flex items-center gap-2">
+							<div class="ml-auto flex items-center gap-2">
 								{#if disc.armedAt !== null}
 									<span
 										class="rounded-full bg-blue-100 px-3 py-1 text-xs font-medium text-blue-800 dark:bg-blue-900 dark:text-blue-200"
@@ -530,7 +535,7 @@
 										</span>
 									{:else}
 										<button
-											class="rounded-md border px-2 py-1 text-xs hover:bg-gray-50 dark:hover:bg-gray-800"
+											class="rounded-md border px-2 py-1 text-xs hover:bg-gray-50 max-sm:min-h-11 max-sm:px-3 max-sm:text-sm dark:hover:bg-gray-800"
 											onclick={() => arm(disc.id)}
 										>
 											Start ripping
@@ -539,14 +544,14 @@
 								{/if}
 								{#if disc.status === 'ripping' || disc.status === 'staged' || disc.status === 'complete'}
 									<button
-										class="rounded-md border px-2 py-1 text-xs hover:bg-gray-50 dark:hover:bg-gray-800"
+										class="rounded-md border px-2 py-1 text-xs hover:bg-gray-50 max-sm:min-h-11 max-sm:px-3 max-sm:text-sm dark:hover:bg-gray-800"
 										onclick={() => (pendingResetId = disc.id)}
 									>
 										Reset
 									</button>
 								{/if}
 								<button
-									class="rounded-md border p-1.5 text-gray-500 hover:bg-gray-50 hover:text-red-600 dark:hover:bg-gray-800"
+									class="inline-flex items-center justify-center rounded-md border p-1.5 text-gray-500 hover:bg-gray-50 hover:text-red-600 max-sm:min-h-11 max-sm:min-w-11 dark:hover:bg-gray-800"
 									onclick={() => (pendingRemoveId = disc.id)}
 									aria-label="Remove disc"
 									title="Remove"

@@ -177,6 +177,10 @@
 	// disc's confirmation shows at a time.
 	let pendingRemoveId = $state<number | null>(null);
 
+	// Poster URLs that failed to load (moved/expired on the CDN) - shown as
+	// the plain placeholder instead of a broken-image icon.
+	let brokenPosterUrls = $state<Record<string, boolean>>({});
+
 	async function removeDisc(discId: number) {
 		const response = await fetch('/api/remove', {
 			method: 'POST',
@@ -198,7 +202,7 @@
 	<div class="flex flex-wrap gap-2">
 		{#if ignored.length > 0}
 			<button
-				class="rounded-md border px-3 py-1.5 text-sm hover:bg-gray-50 dark:hover:bg-gray-800"
+				class="rounded-md border px-3 py-1.5 text-sm hover:bg-gray-50 max-sm:min-h-11 dark:hover:bg-gray-800"
 				onclick={() => ignoredDialog?.showModal()}
 			>
 				Ignored files ({ignored.length})
@@ -206,7 +210,7 @@
 		{/if}
 		{#if unlinkableDiscs.length > 0}
 			<button
-				class="rounded-md border px-3 py-1.5 text-sm hover:bg-gray-50 dark:hover:bg-gray-800"
+				class="rounded-md border px-3 py-1.5 text-sm hover:bg-gray-50 max-sm:min-h-11 dark:hover:bg-gray-800"
 				onclick={() => unlinkDialog?.showModal()}
 			>
 				Unlink a title ({unlinkableDiscs.length})
@@ -221,7 +225,7 @@
 		<div class="flex items-center justify-between">
 			<h2 class="text-lg font-medium">Ignored files ({ignored.length})</h2>
 			<button
-				class="rounded-md border p-1.5 text-gray-500 hover:bg-gray-50 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-gray-100"
+				class="rounded-md border p-1.5 text-gray-500 hover:bg-gray-50 hover:text-gray-900 max-sm:min-h-11 max-sm:min-w-11 dark:hover:bg-gray-800 dark:hover:text-gray-100"
 				onclick={() => ignoredDialog?.close()}
 				aria-label="Close"
 			>
@@ -249,7 +253,7 @@
 						<div class="mt-2 flex flex-wrap items-center gap-2">
 							<select
 								bind:value={selectedDiscId[file.id]}
-								class="min-w-0 flex-1 rounded-md border p-1 text-sm"
+								class="min-w-0 flex-1 rounded-md border p-1 text-sm max-sm:min-h-11"
 							>
 								<option value={undefined}>Pick a disc…</option>
 								{#each linkableDiscs() as disc (disc.id)}
@@ -257,7 +261,7 @@
 								{/each}
 							</select>
 							<button
-								class="rounded-md border px-3 py-1 text-sm"
+								class="rounded-md border px-3 py-1 text-sm max-sm:min-h-11"
 								disabled={selectedDiscId[file.id] === undefined}
 								onclick={() => linkIgnored(file.id, selectedDiscId[file.id]!)}
 							>
@@ -269,24 +273,27 @@
 						<div class="mt-2 flex items-center gap-2 text-sm">
 							<span class="text-gray-500">Delete permanently?</span>
 							<button
-								class="rounded-md border border-red-600 px-2 py-1 text-red-600 hover:bg-red-50 dark:hover:bg-red-950"
+								class="rounded-md border border-red-600 px-2 py-1 text-red-600 hover:bg-red-50 max-sm:min-h-11 max-sm:px-3 dark:hover:bg-red-950"
 								onclick={() => deleteIgnored(file.id)}
 							>
 								Confirm
 							</button>
-							<button class="rounded-md border px-2 py-1" onclick={() => (pendingDeleteId = null)}>
+							<button
+								class="rounded-md border px-2 py-1 max-sm:min-h-11 max-sm:px-3"
+								onclick={() => (pendingDeleteId = null)}
+							>
 								Cancel
 							</button>
 						</div>
 					{:else}
 						<button
-							class="mt-2 rounded-md border px-3 py-1 text-sm"
+							class="mt-2 rounded-md border px-3 py-1 text-sm max-sm:min-h-11"
 							onclick={() => restoreIgnored(file.id)}
 						>
 							Restore
 						</button>
 						<button
-							class="mt-2 ml-2 rounded-md border border-red-600 px-3 py-1 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-950"
+							class="mt-2 ml-2 rounded-md border border-red-600 px-3 py-1 text-sm text-red-600 hover:bg-red-50 max-sm:min-h-11 dark:hover:bg-red-950"
 							onclick={() => (pendingDeleteId = file.id)}
 						>
 							Delete
@@ -304,7 +311,7 @@
 		<div class="flex items-center justify-between">
 			<h2 class="text-lg font-medium">Unlink a title</h2>
 			<button
-				class="rounded-md border p-1.5 text-gray-500 hover:bg-gray-50 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-gray-100"
+				class="rounded-md border p-1.5 text-gray-500 hover:bg-gray-50 hover:text-gray-900 max-sm:min-h-11 max-sm:min-w-11 dark:hover:bg-gray-800 dark:hover:text-gray-100"
 				onclick={() => {
 					unlinkDialog?.close();
 					unlinkQuery = '';
@@ -334,8 +341,8 @@
 		{/if}
 		<ul class="mt-3 space-y-2">
 			{#each unlinkResults as disc (disc.id)}
-				<li class="flex items-center justify-between rounded-md border p-3">
-					<div>
+				<li class="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3">
+					<div class="min-w-0 break-words">
 						<p class="font-medium">
 							{disc.title}
 							{#if disc.season}<span class="text-gray-500">— Season {disc.season}</span>{/if}
@@ -350,7 +357,10 @@
 							{statusLabel[disc.status]}
 						</span>
 					</div>
-					<button class="rounded-md border px-3 py-1 text-sm" onclick={() => unlinkDisc(disc.id)}>
+					<button
+						class="ml-auto rounded-md border px-3 py-1 text-sm max-sm:min-h-11"
+						onclick={() => unlinkDisc(disc.id)}
+					>
 						Unlink
 					</button>
 				</li>
@@ -403,8 +413,27 @@
 			{/if}
 			<ul class="divide-y">
 				{#each visibleDiscs as disc (disc.id)}
-					<li class="flex items-center justify-between py-3">
-						<div>
+					<!-- Wraps the controls under the title once both don't fit
+					     side by side (phones), instead of squeezing the title. -->
+					<li class="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
+						{#if disc.posterUrl && !brokenPosterUrls[disc.posterUrl]}
+							<img
+								src={disc.posterUrl}
+								alt=""
+								loading="lazy"
+								decoding="async"
+								width="40"
+								height="60"
+								class="h-15 w-10 flex-none rounded-sm bg-gray-200 object-cover dark:bg-gray-700"
+								onerror={() => (brokenPosterUrls[disc.posterUrl!] = true)}
+							/>
+						{:else}
+							<div
+								class="h-15 w-10 flex-none rounded-sm bg-gray-200 dark:bg-gray-700"
+								aria-hidden="true"
+							></div>
+						{/if}
+						<div class="min-w-40 flex-1 break-words">
 							<p class="font-medium">
 								{disc.title}
 								{#if disc.season}<span class="text-gray-500">— Season {disc.season}</span>{/if}
@@ -429,35 +458,35 @@
 							{/if}
 						</div>
 						{#if pendingRemoveId === disc.id}
-							<div class="flex items-center gap-2 text-sm">
+							<div class="ml-auto flex items-center gap-2 text-sm">
 								<span class="text-gray-500">Remove?</span>
 								<button
-									class="rounded-md border border-red-600 px-2 py-1 text-red-600 hover:bg-red-50 dark:hover:bg-red-950"
+									class="rounded-md border border-red-600 px-2 py-1 text-red-600 hover:bg-red-50 max-sm:min-h-11 max-sm:px-3 dark:hover:bg-red-950"
 									onclick={() => removeDisc(disc.id)}
 								>
 									Confirm
 								</button>
 								<button
-									class="rounded-md border px-2 py-1"
+									class="rounded-md border px-2 py-1 max-sm:min-h-11 max-sm:px-3"
 									onclick={() => (pendingRemoveId = null)}
 								>
 									Cancel
 								</button>
 							</div>
 						{:else}
-							<div class="flex items-center gap-2">
+							<div class="ml-auto flex items-center gap-2">
 								<select
 									value={disc.ownership}
 									onchange={(e) => setOwnership(disc.id, e.currentTarget.value as Ownership)}
 									aria-label="Ownership for {disc.title}"
-									class="rounded-md border p-1 text-xs"
+									class="rounded-md border p-1 text-xs max-sm:min-h-11 max-sm:text-sm"
 								>
 									<option value="owned">Owned</option>
 									<option value="wanted">Wanted</option>
 									<option value="digital_only">Digital only</option>
 								</select>
 								<button
-									class="rounded-md border p-1.5 text-gray-500 hover:bg-gray-50 hover:text-red-600 dark:hover:bg-gray-800"
+									class="inline-flex items-center justify-center rounded-md border p-1.5 text-gray-500 hover:bg-gray-50 hover:text-red-600 max-sm:min-h-11 max-sm:min-w-11 dark:hover:bg-gray-800"
 									onclick={() => (pendingRemoveId = disc.id)}
 									aria-label="Remove disc"
 									title="Remove"

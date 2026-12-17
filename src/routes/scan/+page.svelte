@@ -490,16 +490,20 @@
 	</label>
 
 	{#if sessionLoggingEnabled && sessionEntries.length > 0}
-		<div class="flex items-center gap-3 rounded-md border p-3 text-sm">
+		<div class="flex flex-wrap items-center gap-3 rounded-md border p-3 text-sm">
 			<span>{sessionEntries.length} disc{sessionEntries.length === 1 ? '' : 's'} logged</span>
 			<button
 				type="button"
-				class="ml-auto rounded-md border px-3 py-1 font-medium hover:bg-gray-50 dark:hover:bg-gray-800"
+				class="ml-auto rounded-md border px-3 py-1 font-medium hover:bg-gray-50 max-sm:min-h-11 dark:hover:bg-gray-800"
 				onclick={downloadSessionCsv}
 			>
 				Download CSV
 			</button>
-			<button type="button" class="rounded-md border px-3 py-1" onclick={clearSession}>
+			<button
+				type="button"
+				class="rounded-md border px-3 py-1 max-sm:min-h-11"
+				onclick={clearSession}
+			>
 				Clear
 			</button>
 		</div>
@@ -510,38 +514,44 @@
 			type="text"
 			bind:value={manualQuery}
 			placeholder="Search by title…"
-			class="flex-1 rounded-md border p-2"
+			class="min-w-0 flex-1 rounded-md border p-2"
 			onfocus={(e) => e.currentTarget.select()}
 		/>
 		<button
 			type="submit"
-			class="rounded-md border px-4 py-2"
+			class="rounded-md border px-4 py-2 max-sm:min-h-11"
 			disabled={status === 'loading' || !manualQuery.trim()}
 		>
 			Search
 		</button>
 	</form>
 
-	<div class="flex items-center gap-3">
-		<p class="flex-1 rounded-md bg-gray-100 p-3 text-sm dark:bg-gray-800" role="status">
+	<!-- On a phone the message gets the full width, buttons underneath. -->
+	<div class="flex flex-wrap items-center gap-3">
+		<p
+			class="min-w-0 flex-1 basis-full rounded-md bg-gray-100 p-3 text-sm sm:basis-0 dark:bg-gray-800"
+			role="status"
+		>
 			{message}
 		</p>
-		{#if status === 'error' && retryAction}
+		<div class="ml-auto flex gap-3">
+			{#if status === 'error' && retryAction}
+				<button
+					type="button"
+					class="rounded-md border px-3 py-2 text-sm hover:bg-gray-50 max-sm:min-h-11 dark:hover:bg-gray-800"
+					onclick={retry}
+				>
+					Try again
+				</button>
+			{/if}
 			<button
 				type="button"
-				class="rounded-md border px-3 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-800"
-				onclick={retry}
+				class="rounded-md border px-3 py-2 text-sm hover:bg-gray-50 max-sm:min-h-11 dark:hover:bg-gray-800"
+				onclick={resetFlow}
 			>
-				Try again
+				Reset
 			</button>
-		{/if}
-		<button
-			type="button"
-			class="rounded-md border px-3 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-800"
-			onclick={resetFlow}
-		>
-			Reset
-		</button>
+		</div>
 	</div>
 
 	{#if pendingCandidate}
@@ -549,13 +559,16 @@
 			<p class="text-sm">
 				Which season is this? <span class="font-medium">{pendingCandidate.name}</span>
 			</p>
-			<div class="flex gap-2">
+			<!-- Two columns on a phone (season/discs, disc #/ownership,
+			     Add/Cancel), one wrapping row from sm up. -->
+			<div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
 				<input
 					type="number"
 					min="1"
 					bind:value={seasonInput}
 					placeholder="Season number"
-					class="w-32 rounded-md border p-2"
+					aria-label="Season number"
+					class="w-full rounded-md border p-2 sm:w-32"
 				/>
 				<input
 					type="number"
@@ -563,7 +576,7 @@
 					bind:value={discCountInputs[pendingCandidate.id]}
 					placeholder="Discs (1)"
 					aria-label="Number of discs"
-					class="w-28 rounded-md border p-2"
+					class="w-full rounded-md border p-2 sm:w-28"
 				/>
 				<input
 					type="number"
@@ -572,7 +585,7 @@
 					placeholder="Disc # (optional)"
 					aria-label="Disc number"
 					title="Only needed if this season already has other discs tracked - e.g. adding disc 4 of a set where 1-3 are already here."
-					class="w-36 rounded-md border p-2"
+					class="w-full rounded-md border p-2 sm:w-36"
 				/>
 				<select
 					value={ownershipInputs[pendingCandidate.id] ?? 'owned'}
@@ -582,20 +595,23 @@
 							[pendingCandidate!.id]: e.currentTarget.value as Ownership
 						})}
 					aria-label="Ownership"
-					class="rounded-md border p-2 text-sm"
+					class="w-full rounded-md border p-2 text-sm sm:w-auto"
 				>
 					<option value="owned">Owned</option>
 					<option value="wanted">Wanted</option>
 					<option value="digital_only">Digital only</option>
 				</select>
 				<button
-					class="rounded-md border px-4 py-2"
+					class="rounded-md border px-4 py-2 max-sm:min-h-11"
 					onclick={confirmPendingSeason}
 					disabled={status === 'loading'}
 				>
 					Add
 				</button>
-				<button class="rounded-md border px-4 py-2" onclick={() => (pendingCandidate = null)}>
+				<button
+					class="rounded-md border px-4 py-2 max-sm:min-h-11"
+					onclick={() => (pendingCandidate = null)}
+				>
 					Cancel
 				</button>
 			</div>
@@ -607,22 +623,25 @@
 					>{discConflict.candidate.name}</span
 				>
 			</p>
-			<div class="flex gap-2">
+			<div class="flex flex-wrap gap-2">
 				<input
 					type="number"
 					min="2"
 					bind:value={discNumberInput}
 					placeholder="Disc number"
+					aria-label="Disc number"
 					class="w-32 rounded-md border p-2"
 				/>
 				<button
-					class="rounded-md border px-4 py-2"
+					class="rounded-md border px-4 py-2 max-sm:min-h-11"
 					onclick={confirmAdditionalDisc}
 					disabled={status === 'loading' || !discNumberInput}
 				>
 					Add
 				</button>
-				<button class="rounded-md border px-4 py-2" onclick={dismissDiscConflict}> Dismiss </button>
+				<button class="rounded-md border px-4 py-2 max-sm:min-h-11" onclick={dismissDiscConflict}>
+					Dismiss
+				</button>
 			</div>
 		</div>
 	{:else if candidates.length > 0}
@@ -642,13 +661,13 @@
 								class="h-24 w-16 flex-none animate-pulse rounded-sm bg-gray-200 dark:bg-gray-700"
 							></div>
 						{/if}
-						<div class="flex-1">
+						<div class="min-w-0 flex-1 break-words">
 							<span class="font-medium">{candidate.name}</span>
 							{#if candidate.year}<span class="text-gray-500"> ({candidate.year})</span>{/if}
 							<span class="block text-xs text-gray-500 uppercase">{candidate.type}</span>
 						</div>
 					</div>
-					<div class="mt-2 flex items-center gap-3 text-xs">
+					<div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
 						{#if candidate.imdbId}
 							<a
 								href={imdbUrl(candidate.imdbId)}
@@ -673,36 +692,39 @@
 								Added ✓
 							</span>
 						{:else}
-							<select
-								value={ownershipInputs[candidate.id] ?? 'owned'}
-								onchange={(e) =>
-									(ownershipInputs = {
-										...ownershipInputs,
-										[candidate.id]: e.currentTarget.value as Ownership
-									})}
-								aria-label="Ownership for {candidate.name}"
-								class="ml-auto rounded-md border p-1 text-xs"
-							>
-								<option value="owned">Owned</option>
-								<option value="wanted">Wanted</option>
-								<option value="digital_only">Digital only</option>
-							</select>
-							<input
-								type="number"
-								min="1"
-								bind:value={discCountInputs[candidate.id]}
-								placeholder="1"
-								aria-label="Number of discs for {candidate.name}"
-								title="Number of discs (leave blank for 1)"
-								class="w-14 rounded-md border p-1 text-xs"
-							/>
-							<button
-								class="rounded-md border px-3 py-1 font-medium hover:bg-gray-50 dark:hover:bg-gray-800"
-								onclick={() => selectCandidate(candidate)}
-								disabled={status === 'loading'}
-							>
-								Add
-							</button>
+							<!-- Kept together so they wrap as one group under the links. -->
+							<div class="ml-auto flex items-center gap-3">
+								<select
+									value={ownershipInputs[candidate.id] ?? 'owned'}
+									onchange={(e) =>
+										(ownershipInputs = {
+											...ownershipInputs,
+											[candidate.id]: e.currentTarget.value as Ownership
+										})}
+									aria-label="Ownership for {candidate.name}"
+									class="rounded-md border p-1 text-xs max-sm:min-h-11 max-sm:text-sm"
+								>
+									<option value="owned">Owned</option>
+									<option value="wanted">Wanted</option>
+									<option value="digital_only">Digital only</option>
+								</select>
+								<input
+									type="number"
+									min="1"
+									bind:value={discCountInputs[candidate.id]}
+									placeholder="1"
+									aria-label="Number of discs for {candidate.name}"
+									title="Number of discs (leave blank for 1)"
+									class="w-14 rounded-md border p-1 text-xs max-sm:min-h-11 max-sm:text-sm"
+								/>
+								<button
+									class="rounded-md border px-3 py-1 font-medium hover:bg-gray-50 max-sm:min-h-11 max-sm:px-4 max-sm:text-sm dark:hover:bg-gray-800"
+									onclick={() => selectCandidate(candidate)}
+									disabled={status === 'loading'}
+								>
+									Add
+								</button>
+							</div>
 						{/if}
 					</div>
 				</li>
