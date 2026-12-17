@@ -19,7 +19,7 @@ A self-hosted tracker for migrating a physical DVD/Blu-ray collection onto a [Je
 
 ## How it works
 
-1. Scan a disc's barcode (a USB HID 2D scanner works out of the box — it types the digits like a keyboard, no driver needed).
+1. Scan a disc's barcode (a USB HID 2D scanner works out of the box — it types the digits like a keyboard, no driver needed). On a phone, **Scan with camera** on the Scan page uses the browser's built-in barcode reader instead — it shows up only where the browser has one (e.g. Chrome on Android, not iPhone Safari) and only over HTTPS, since browsers don't allow camera access on plain HTTP.
 2. The app looks up the barcode via [UPCitemdb](https://www.upcitemdb.com/), then searches [Watchmode](https://api.watchmode.com/) for a matching title, and you confirm which result is correct.
 3. The confirmed title is saved as a disc with status `not_started`.
 4. Two filesystem watchers (one for your rip-staging folder, one for your Jellyfin library folder) reconcile filenames against your discs as you rip and file them, updating status live in the browser over SSE — no page refresh needed.
