@@ -60,9 +60,9 @@
 				{@const active = pathname === tab.href}
 				<a
 					href={tab.href}
-					class="nav-link inline-flex min-h-10 items-center rounded-full px-3 text-sm font-semibold whitespace-nowrap max-sm:min-h-11 max-sm:px-2.5 {active
+					class="inline-flex min-h-10 items-center rounded-full px-3 text-sm font-semibold whitespace-nowrap transition-colors duration-100 max-sm:min-h-11 max-sm:px-2.5 {active
 						? 'bg-slate text-on-slate'
-						: 'text-ink hover:bg-raised'}"
+						: 'text-ink hover:bg-raised active:bg-raised-hover'}"
 					aria-current={active ? 'page' : undefined}
 				>
 					{tab.label}
@@ -111,7 +111,7 @@
 		{@const active = pathname === tab.href}
 		<a
 			href={tab.href}
-			class="tab flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-semibold {active
+			class="group flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-semibold {active
 				? 'text-ink'
 				: 'text-muted'}"
 			aria-current={active ? 'page' : undefined}
@@ -119,7 +119,7 @@
 			<span
 				class="flex h-8 w-16 items-center justify-center rounded-full transition-colors duration-150 {active
 					? 'bg-slate text-on-slate'
-					: ''}"
+					: 'group-active:bg-raised-hover'}"
 			>
 				{#if tab.href === '/'}
 					<svg

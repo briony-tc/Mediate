@@ -32,6 +32,8 @@
 	--raised-hover: #d6ebf7;
 	--edge: #c9dfec;
 	--tint: #cfeaf8;
+	/* Title text on the plain cover shown when a poster is missing. */
+	--cover-ink: #41596b;
 	--ink: #22323d;
 	--muted: #4b6376;
 	--slate: #41596b;
@@ -46,7 +48,7 @@
 	--danger-soft: #fdebe7;
 	--danger-soft-hover: #fbd9d1;
 	--on-danger: #ffffff;
-	--focus: #1d9fdc;
+	--focus: #0b74aa;
 	--shadow: 0 1px 2px rgb(34 50 61 / 0.06), 0 6px 20px rgb(34 50 61 / 0.06);
 	--backdrop: rgb(15 26 35 / 0.45);
 
@@ -71,6 +73,20 @@
 	--ring-fill: #1488c4;
 	--ring-empty: #d5e6ef;
 
+	/* Collection charts (LibraryStats) - their own data palette, unchanged. */
+	--series-blue: #2a78d6;
+	--series-orange: #eb6834;
+	--series-aqua: #1baf7a;
+	--series-yellow: #eda100;
+	--series-magenta: #e87ba4;
+	--series-green: #008300;
+	--status-good: #0ca30c;
+	--status-warning: #fab219;
+	--status-neutral: #9ca3af;
+	--chart-surface: var(--raised);
+	--tooltip-bg: var(--ink);
+	--tooltip-text: var(--surface);
+
 	color-scheme: light;
 }
 
@@ -86,6 +102,7 @@
 	--raised-hover: #2a4256;
 	--edge: #2f475a;
 	--tint: #1c3a50;
+	--cover-ink: #e4eef5;
 	--ink: #e4eef5;
 	--muted: #9db2c2;
 	--slate: #41596b;
@@ -122,6 +139,13 @@
 	--ring-fill: #4cb8ec;
 	--ring-empty: #2a4256;
 
+	--series-blue: #3987e5;
+	--series-orange: #d95926;
+	--series-aqua: #199e70;
+	--series-yellow: #c98500;
+	--series-magenta: #d55181;
+	--series-green: #008300;
+
 	color-scheme: dark;
 }
 
@@ -132,6 +156,7 @@
 	--color-raised-hover: var(--raised-hover);
 	--color-edge: var(--edge);
 	--color-tint: var(--tint);
+	--color-cover-ink: var(--cover-ink);
 	--color-ink: var(--ink);
 	--color-muted: var(--muted);
 	--color-slate: var(--slate);

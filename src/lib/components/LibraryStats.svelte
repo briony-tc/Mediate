@@ -286,28 +286,3 @@
 		{/if}
 	{/if}
 </div>
-
-<style>
-	.viz-root {
-		--series-blue: #2a78d6;
-		--series-orange: #eb6834;
-		--series-aqua: #1baf7a;
-		--series-yellow: #eda100;
-		--series-magenta: #e87ba4;
-		--series-green: #008300;
-		--status-good: #0ca30c;
-		--status-warning: #fab219;
-		--status-neutral: #9ca3af;
-		--chart-surface: var(--raised);
-		--tooltip-bg: var(--ink);
-		--tooltip-text: var(--surface);
-	}
-	:global(html.dark) .viz-root {
-		--series-blue: #3987e5;
-		--series-orange: #d95926;
-		--series-aqua: #199e70;
-		--series-yellow: #c98500;
-		--series-magenta: #d55181;
-		--series-green: #008300;
-	}
-</style>

@@ -41,8 +41,7 @@
 				<circle cx="12" cy="12" r="1.6" fill="var(--disc-hole)" />
 			</svg>
 			{#if !small}
-				<span
-					class="line-clamp-4 text-xs leading-snug font-bold break-words text-slate dark:text-ink"
+				<span class="line-clamp-4 text-xs leading-snug font-bold break-words text-cover-ink"
 					>{title}</span
 				>
 			{/if}
