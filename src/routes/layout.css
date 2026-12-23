@@ -239,12 +239,13 @@
 		background-color: var(--danger);
 		color: var(--on-danger);
 	}
-	.btn-icon {
-		@apply aspect-square px-0 max-sm:min-w-11;
-		min-width: 2.5rem;
-	}
 	.btn-sm {
 		@apply min-h-8 px-3 text-xs max-sm:min-h-11 max-sm:px-4 max-sm:text-sm;
+	}
+	.btn-icon {
+		@apply aspect-square max-sm:min-w-11;
+		min-width: 2.5rem;
+		padding-inline: 0;
 	}
 
 	/* Inputs and selects: soft fill and a faint tinted edge instead of a

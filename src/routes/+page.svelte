@@ -1,6 +1,10 @@
 <script lang="ts">
 	import { onDestroy, onMount } from 'svelte';
-	import { DiscStore } from '$lib/stores/discs.svelte';
+	import { DiscStore, formatProgressLine } from '$lib/stores/discs.svelte';
+	import DiscArt from '$lib/components/DiscArt.svelte';
+	import Poster from '$lib/components/Poster.svelte';
+	import StatusBadge from '$lib/components/StatusBadge.svelte';
+	import { ripHeroes } from '$lib/ripRing';
 	import {
 		filterDiscs,
 		formatStaleDuration,
@@ -8,8 +12,6 @@
 		ownershipLabel,
 		pipelineEventLabel,
 		sortDiscs,
-		statusClass,
-		statusLabel,
 		type MediaTypeFilter,
 		type SortKey,
 		type StatusFilter
@@ -40,7 +42,10 @@
 			sortKey
 		)
 	);
-	let armedDisc = $derived(discStore.discs.find((d) => d.armedAt !== null));
+	// Shown big at the top: whatever is ripping now, and the armed disc
+	// waiting for the drive. Their progress, warnings, Reset/Remove and
+	// Cancel live up there rather than in the list below.
+	let heroes = $derived(ripHeroes(discStore.discs));
 	let unmatched = $state<typeof data.unmatchedFiles>([]);
 	// svelte-ignore state_referenced_locally -- intentional: seeds SSR output once, the $effect below keeps it in sync afterward
 	unmatched = data.unmatchedFiles;
@@ -269,55 +274,219 @@
 	}
 </script>
 
-<div class="mx-auto max-w-3xl space-y-8 p-6">
-	<div class="flex items-center justify-between">
-		<h1 class="text-2xl font-semibold">Rip Queue</h1>
-		{#if pushSupported && !pushEnabled}
-			<button
-				class="rounded-md border px-3 py-1.5 text-sm hover:bg-gray-50 dark:hover:bg-gray-800"
-				onclick={enablePush}
-			>
-				Enable notifications
-			</button>
-		{/if}
-	</div>
+{#snippet titleLine(disc: (typeof discStore.discs)[number])}
+	{disc.title}
+	{#if disc.season}<span class="font-normal text-muted">— Season {disc.season}</span>{/if}
+	{#if disc.year}<span class="font-normal text-muted">({disc.year})</span>{/if}
+	{#if disc.discNumber}<span class="font-normal text-muted">— Disc {disc.discNumber}</span>{/if}
+{/snippet}
 
-	{#if armedDisc}
-		<section
-			class="rounded-md border border-blue-300 bg-blue-50 p-3 dark:border-blue-800 dark:bg-blue-950"
-		>
-			<p class="text-sm">
-				<span class="font-medium">Armed for next rip:</span>
-				{discLabel(armedDisc)} — waiting for the disc in the drive.
-			</p>
+{#snippet trashIcon()}
+	<svg viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4" aria-hidden="true">
+		<path
+			fill-rule="evenodd"
+			d="M8.75 1A2.75 2.75 0 0 0 6 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 1 0 .23 1.482l.149-.022.841 10.518A2.75 2.75 0 0 0 7.596 19h4.807a2.75 2.75 0 0 0 2.742-2.53l.841-10.52.149.023a.75.75 0 0 0 .23-1.482A41.03 41.03 0 0 0 14 4.193V3.75A2.75 2.75 0 0 0 11.25 1h-2.5ZM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4ZM8.58 7.72a.75.75 0 0 0-1.5.06l.3 7.5a.75.75 0 1 0 1.5-.06l-.3-7.5Zm4.34.06a.75.75 0 1 0-1.5-.06l-.3 7.5a.75.75 0 1 0 1.5.06l.3-7.5Z"
+			clip-rule="evenodd"
+		/>
+	</svg>
+{/snippet}
+
+<!-- Inline confirm steps, shared by the ripping card at the top and the list. -->
+{#snippet removeConfirm(disc: (typeof discStore.discs)[number])}
+	<div class="flex flex-wrap items-center gap-2 text-sm">
+		<span class="font-medium text-muted">Remove?</span>
+		<button class="btn btn-danger-solid btn-sm" onclick={() => removeDisc(disc.id)}>
+			Confirm
+		</button>
+		<button class="btn btn-quiet btn-sm" onclick={() => (pendingRemoveId = null)}>Cancel</button>
+	</div>
+{/snippet}
+
+{#snippet resetConfirm(disc: (typeof discStore.discs)[number])}
+	<div class="flex max-w-md flex-col gap-2 rounded-xl bg-raised p-3 text-sm">
+		<span class="text-muted">
+			{#if disc.status === 'ripping'}
+				Only do this if the rip is actually stuck - if it's genuinely still ripping, this will be
+				refused.
+			{:else if disc.status === 'staged'}
+				The ripped file itself is untouched - you'll just lose rip-progress tracking and can
+				re-match it later.
+			{:else if disc.mediaType === 'tv'}
+				This won't touch the filed episode(s) - if you're redoing this disc, delete its old episode
+				file(s) in Jellyfin first, or the re-rip will file as new duplicate episode numbers instead
+				of replacing them.
+			{:else}
+				The filed movie file is untouched - re-ripping will safely overwrite it at the same
+				filename.
+			{/if}
+		</span>
+		{#if resetErrors[disc.id]}
+			<span class="text-xs font-medium text-danger" role="alert">{resetErrors[disc.id]}</span>
+		{/if}
+		<div class="flex flex-wrap items-center gap-2">
+			<button class="btn btn-danger-solid btn-sm" onclick={() => resetDisc(disc.id)}>
+				Confirm reset
+			</button>
 			<button
-				class="mt-2 rounded-md border px-3 py-1 text-sm max-sm:min-h-11"
-				onclick={() => unarm(armedDisc!.id)}
+				class="btn btn-quiet btn-sm"
+				onclick={() => {
+					pendingResetId = null;
+					delete resetErrors[disc.id];
+				}}
 			>
 				Cancel
 			</button>
+		</div>
+	</div>
+{/snippet}
+
+<div class="mx-auto max-w-3xl space-y-8 px-4 py-6 sm:px-6">
+	<div class="flex flex-wrap items-center justify-between gap-3">
+		<h1 class="page-title">Rip Queue</h1>
+		{#if pushSupported && !pushEnabled}
+			<button class="btn btn-secondary" onclick={enablePush}>Enable notifications</button>
+		{/if}
+	</div>
+
+	<!-- The hero: only here while something is ripping or armed, so an idle
+	     queue starts straight with its lists. -->
+	{#if heroes.ripping.length > 0 || heroes.armed}
+		<section class="space-y-3" aria-label="Ripping now" data-testid="rip-hero">
+			{#each heroes.ripping as disc, i (disc.id)}
+				{@const stale = isStaleRip(disc, now)}
+				{@const log = discStore.progressLog[disc.id] ?? []}
+				<article
+					class="card flex gap-4 sm:gap-6 {i === 0
+						? 'flex-col items-center p-5 sm:flex-row sm:p-6'
+						: 'items-start'}"
+					data-testid="rip-hero-disc"
+				>
+					<DiscArt
+						completed={disc.ripTitlesCompleted}
+						total={disc.ripTitlesTotal}
+						size={i === 0 ? 168 : 88}
+						spinning={!stale}
+					/>
+					<div class="w-full min-w-0 flex-1 space-y-3">
+						<div class="flex items-start gap-3">
+							<Poster small url={disc.posterUrl} title={disc.title} />
+							<div class="min-w-0 flex-1 break-words">
+								<p class="font-bold {i === 0 ? 'text-xl leading-tight' : ''}">
+									{@render titleLine(disc)}
+								</p>
+								<p class="text-xs text-muted uppercase">{disc.mediaType}</p>
+								<div class="mt-1.5 flex flex-wrap gap-1.5">
+									<StatusBadge status={disc.status} />
+									{#if disc.ownership !== 'owned'}
+										<span class="chip bg-own-bg text-own-fg">{ownershipLabel[disc.ownership]}</span>
+									{/if}
+									{#if stale}
+										<span
+											class="chip bg-st-warn-bg text-st-warn-fg"
+											title="No progress update in a while - a single long title can legitimately take hours, but if the disc looks stuck, Reset lets you start over."
+										>
+											⚠ No update in {formatStaleDuration(now - disc.updatedAt)}
+										</span>
+									{/if}
+								</div>
+							</div>
+						</div>
+
+						{#if log.length > 0}
+							<div class="space-y-0.5" aria-live="polite">
+								{#each log as line, j (j)}
+									<p
+										class={j === log.length - 1
+											? 'text-base font-bold text-st-rip-fg'
+											: 'text-xs text-muted'}
+									>
+										{line}
+									</p>
+								{/each}
+							</div>
+						{:else if disc.ripTitlesTotal}
+							<p class="text-base font-bold text-st-rip-fg">
+								{formatProgressLine(disc.ripTitlesCompleted ?? 0, disc.ripTitlesTotal)}
+							</p>
+						{:else}
+							<p class="text-sm text-muted">No title progress yet</p>
+						{/if}
+
+						{#if pendingRemoveId === disc.id}
+							{@render removeConfirm(disc)}
+						{:else if pendingResetId === disc.id}
+							{@render resetConfirm(disc)}
+						{:else}
+							<div class="flex items-center gap-2">
+								<button class="btn btn-secondary btn-sm" onclick={() => (pendingResetId = disc.id)}>
+									Reset
+								</button>
+								<button
+									class="btn btn-danger btn-icon btn-sm"
+									onclick={() => (pendingRemoveId = disc.id)}
+									aria-label="Remove disc"
+									title="Remove"
+								>
+									{@render trashIcon()}
+								</button>
+							</div>
+						{/if}
+					</div>
+				</article>
+			{/each}
+
+			{#if heroes.armed}
+				{@const armed = heroes.armed}
+				<article
+					class="card flex items-center gap-4 sm:gap-6 {heroes.ripping.length === 0
+						? 'flex-col p-5 sm:flex-row sm:p-6'
+						: ''}"
+					data-testid="armed-hero"
+				>
+					<DiscArt size={heroes.ripping.length === 0 ? 168 : 88} />
+					<div class="w-full min-w-0 flex-1 space-y-3">
+						<p class="text-sm break-words">
+							<span class="font-bold">Armed for next rip:</span>
+							{discLabel(armed)} — waiting for the disc in the drive.
+						</p>
+						<button class="btn btn-quiet btn-sm" onclick={() => unarm(armed.id)}>Cancel</button>
+					</div>
+				</article>
+			{/if}
 		</section>
 	{/if}
 
 	{#if pipelineEvents.length > 0}
 		<section class="space-y-3">
-			<h2 class="text-lg font-medium">Recent issues ({pipelineEvents.length})</h2>
+			<h2 class="section-title">Recent issues ({pipelineEvents.length})</h2>
 			<ul class="space-y-2">
 				{#each pipelineEvents as event (event.id)}
-					<li
-						class="rounded-md border border-red-200 bg-red-50 p-3 dark:border-red-900 dark:bg-red-950/40"
-					>
-						<p class="text-sm font-medium">{pipelineEventLabel[event.kind]}</p>
-						<p class="mt-0.5 text-xs text-gray-600 dark:text-gray-400">{event.message}</p>
-						<p class="mt-1 text-xs text-gray-500">
-							{new Date(event.createdAt).toLocaleString()}
-						</p>
-						<button
-							class="mt-2 rounded-md border px-3 py-1 text-sm max-sm:min-h-11"
-							onclick={() => dismissPipelineEvent(event.id)}
+					<li class="flex gap-3 rounded-2xl bg-danger-soft p-4">
+						<svg
+							viewBox="0 0 20 20"
+							class="mt-0.5 h-5 w-5 flex-none text-danger"
+							fill="currentColor"
+							aria-hidden="true"
 						>
-							Dismiss
-						</button>
+							<path
+								fill-rule="evenodd"
+								d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495ZM10 5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 10 5Zm0 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"
+								clip-rule="evenodd"
+							/>
+						</svg>
+						<div class="min-w-0 flex-1 break-words">
+							<p class="text-sm font-bold">{pipelineEventLabel[event.kind]}</p>
+							<p class="mt-0.5 text-sm">{event.message}</p>
+							<p class="mt-1 text-xs text-muted">
+								{new Date(event.createdAt).toLocaleString()}
+							</p>
+							<button
+								class="btn btn-secondary btn-sm mt-2"
+								onclick={() => dismissPipelineEvent(event.id)}
+							>
+								Dismiss
+							</button>
+						</div>
 					</li>
 				{/each}
 			</ul>
@@ -326,24 +495,26 @@
 
 	{#if unmatched.length > 0}
 		<section class="space-y-3">
-			<h2 class="text-lg font-medium">Needs attention ({unmatched.length})</h2>
+			<h2 class="section-title">Needs attention ({unmatched.length})</h2>
 			<ul class="space-y-2">
 				{#each unmatched as file (file.id)}
-					<li class="rounded-md border p-3">
-						<p class="truncate text-sm">{file.path}</p>
-						<p class="text-xs text-gray-500 uppercase">{file.tree}</p>
+					<li class="card space-y-1">
+						<p class="truncate text-sm font-medium" title={file.path}>{file.path}</p>
+						<p class="text-xs text-muted uppercase">{file.tree}</p>
 						{#if file.bestGuessDiscId !== null}
-							<p class="mt-1 text-sm">
+							<p class="text-sm">
 								Best guess: {discTitle(file.bestGuessDiscId)} ({Math.round(
 									(file.bestGuessScore ?? 0) * 100
 								)}%)
 							</p>
 						{/if}
-						{#if linkableDiscs().length > 0}
-							<div class="mt-2 flex flex-wrap items-center gap-2">
+						<!-- Link and Ignore on one row; the picker takes what's left. -->
+						<div class="flex flex-wrap items-center gap-2 pt-1">
+							{#if linkableDiscs().length > 0}
 								<select
 									bind:value={selectedDiscId[file.id]}
-									class="min-w-0 flex-1 rounded-md border p-1 text-sm max-sm:min-h-11"
+									aria-label="Disc for {file.path}"
+									class="field min-w-0 flex-1 basis-full sm:basis-0"
 								>
 									<option value={undefined}>Pick a disc…</option>
 									{#each linkableDiscs() as disc (disc.id)}
@@ -351,20 +522,15 @@
 									{/each}
 								</select>
 								<button
-									class="rounded-md border px-3 py-1 text-sm max-sm:min-h-11"
+									class="btn btn-primary"
 									disabled={selectedDiscId[file.id] === undefined}
 									onclick={() => link(file.id, selectedDiscId[file.id]!)}
 								>
 									Link
 								</button>
-							</div>
-						{/if}
-						<button
-							class="mt-2 ml-2 rounded-md border px-3 py-1 text-sm max-sm:min-h-11"
-							onclick={() => ignore(file.id)}
-						>
-							Ignore
-						</button>
+							{/if}
+							<button class="btn btn-quiet" onclick={() => ignore(file.id)}>Ignore</button>
+						</div>
 					</li>
 				{/each}
 			</ul>
@@ -372,33 +538,45 @@
 	{/if}
 
 	<section class="space-y-3">
-		<h2 class="text-lg font-medium">Discs ({visibleDiscs.length} of {discStore.discs.length})</h2>
+		<h2 class="section-title">Discs ({visibleDiscs.length} of {discStore.discs.length})</h2>
 		{#if discStore.discs.length === 0}
-			<p class="text-sm text-gray-500">
-				No discs scanned yet. <a href="/scan" class="underline">Scan one</a>.
-			</p>
+			<div class="card flex flex-col items-center gap-3 py-8 text-center">
+				<DiscArt size={72} />
+				<p class="text-sm text-muted">
+					No discs scanned yet. <a href="/scan" class="font-semibold underline">Scan one</a>.
+				</p>
+			</div>
 		{:else}
 			<div class="flex flex-wrap items-center gap-2">
 				<input
 					type="text"
 					bind:value={searchQuery}
 					placeholder="Search titles…"
-					class="flex-1 rounded-md border p-2 text-sm"
+					aria-label="Search titles"
+					class="field min-w-0 flex-1 basis-full sm:basis-0"
 					onfocus={(e) => e.currentTarget.select()}
 				/>
-				<select bind:value={statusFilter} class="rounded-md border p-2 text-sm">
+				<select
+					bind:value={statusFilter}
+					aria-label="Status"
+					class="field min-w-0 flex-1 sm:flex-none"
+				>
 					<option value="all">All statuses</option>
 					<option value="not_started">Not started</option>
 					<option value="ripping">Ripping</option>
 					<option value="staged">Needs attention</option>
 					<option value="complete">Complete</option>
 				</select>
-				<select bind:value={mediaTypeFilter} class="rounded-md border p-2 text-sm">
+				<select
+					bind:value={mediaTypeFilter}
+					aria-label="Movies or TV"
+					class="field min-w-0 flex-1 sm:flex-none"
+				>
 					<option value="all">Movies & TV</option>
 					<option value="movie">Movies</option>
 					<option value="tv">TV</option>
 				</select>
-				<select bind:value={sortKey} class="rounded-md border p-2 text-sm">
+				<select bind:value={sortKey} aria-label="Sort" class="field min-w-0 flex-1 sm:flex-none">
 					<option value="updated">Recently updated</option>
 					<option value="title">Title (A–Z)</option>
 					<option value="year">Year (newest)</option>
@@ -406,163 +584,68 @@
 				</select>
 			</div>
 			{#if visibleDiscs.length === 0}
-				<p class="text-sm text-gray-500">No discs match these filters.</p>
+				<p class="rounded-2xl bg-raised p-4 text-sm text-muted">No discs match these filters.</p>
 			{/if}
-			<ul class="divide-y">
+			<ul class="space-y-2">
 				{#each visibleDiscs as disc (disc.id)}
 					<!-- Wraps the controls under the title once both don't fit
 					     side by side (phones), instead of squeezing the title. -->
-					<li class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3">
-						<div class="min-w-48 flex-1 break-words">
-							<p class="font-medium">
-								{disc.title}
-								{#if disc.season}<span class="text-gray-500">— Season {disc.season}</span>{/if}
-								{#if disc.year}<span class="text-gray-500">({disc.year})</span>{/if}
-								{#if disc.discNumber}<span class="text-gray-500">— Disc {disc.discNumber}</span
-									>{/if}
-							</p>
-							<p class="text-xs text-gray-500 uppercase">{disc.mediaType}</p>
-							<span
-								class="mt-1 inline-block rounded-full px-3 py-1 text-xs font-medium {statusClass[
-									disc.status
-								]}"
-							>
-								{statusLabel[disc.status]}
-							</span>
-							{#if disc.ownership !== 'owned'}
-								<span
-									class="mt-1 ml-1 inline-block rounded-full bg-purple-100 px-3 py-1 text-xs font-medium text-purple-800 dark:bg-purple-900 dark:text-purple-200"
-								>
-									{ownershipLabel[disc.ownership]}
-								</span>
-							{/if}
-							{#if isStaleRip(disc, now)}
-								<span
-									class="mt-1 ml-1 inline-block rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-800 dark:bg-amber-900 dark:text-amber-200"
-									title="No progress update in a while - a single long title can legitimately take hours, but if the disc looks stuck, Reset lets you start over."
-								>
-									⚠ No update in {formatStaleDuration(now - disc.updatedAt)}
-								</span>
-							{/if}
-							{#if discStore.progressLog[disc.id]?.length}
-								<div
-									class="mt-1.5 max-w-xs space-y-0.5 rounded-md border border-blue-100 bg-blue-50/60 px-2 py-1.5 dark:border-blue-900 dark:bg-blue-950/40"
-								>
-									{#each discStore.progressLog[disc.id] as line, i (i)}
-										<p
-											class="text-xs {i === discStore.progressLog[disc.id].length - 1
-												? 'font-medium text-blue-900 dark:text-blue-200'
-												: 'text-gray-500 dark:text-gray-400'}"
-										>
-											{line}
-										</p>
-									{/each}
-								</div>
-							{/if}
-						</div>
-						{#if pendingRemoveId === disc.id}
-							<div class="ml-auto flex items-center gap-2 text-sm">
-								<span class="text-gray-500">Remove?</span>
-								<button
-									class="rounded-md border border-red-600 px-2 py-1 text-red-600 hover:bg-red-50 max-sm:min-h-11 max-sm:px-3 dark:hover:bg-red-950"
-									onclick={() => removeDisc(disc.id)}
-								>
-									Confirm
-								</button>
-								<button
-									class="rounded-md border px-2 py-1 max-sm:min-h-11 max-sm:px-3"
-									onclick={() => (pendingRemoveId = null)}
-								>
-									Cancel
-								</button>
-							</div>
-						{:else if pendingResetId === disc.id}
-							<div class="ml-auto flex max-w-xs flex-col items-end gap-1 text-sm">
-								<span class="text-right text-gray-500">
-									{#if disc.status === 'ripping'}
-										Only do this if the rip is actually stuck - if it's genuinely still ripping,
-										this will be refused.
-									{:else if disc.status === 'staged'}
-										The ripped file itself is untouched - you'll just lose rip-progress tracking and
-										can re-match it later.
-									{:else if disc.mediaType === 'tv'}
-										This won't touch the filed episode(s) - if you're redoing this disc, delete its
-										old episode file(s) in Jellyfin first, or the re-rip will file as new duplicate
-										episode numbers instead of replacing them.
-									{:else}
-										The filed movie file is untouched - re-ripping will safely overwrite it at the
-										same filename.
+					<li
+						class="list-row flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-surface p-3 shadow-soft"
+					>
+						<div class="flex min-w-48 flex-1 items-start gap-3">
+							<Poster small url={disc.posterUrl} title={disc.title} />
+							<div class="min-w-0 flex-1 break-words">
+								<p class="font-semibold">{@render titleLine(disc)}</p>
+								<p class="text-xs text-muted uppercase">{disc.mediaType}</p>
+								<div class="mt-1.5 flex flex-wrap gap-1.5">
+									<StatusBadge status={disc.status} />
+									{#if disc.ownership !== 'owned'}
+										<span class="chip bg-own-bg text-own-fg">{ownershipLabel[disc.ownership]}</span>
 									{/if}
-								</span>
-								{#if resetErrors[disc.id]}
-									<span class="text-right text-xs text-red-600 dark:text-red-400"
-										>{resetErrors[disc.id]}</span
-									>
-								{/if}
-								<div class="flex items-center gap-2">
-									<button
-										class="rounded-md border border-red-600 px-2 py-1 text-red-600 hover:bg-red-50 max-sm:min-h-11 max-sm:px-3 dark:hover:bg-red-950"
-										onclick={() => resetDisc(disc.id)}
-									>
-										Confirm reset
-									</button>
-									<button
-										class="rounded-md border px-2 py-1 max-sm:min-h-11 max-sm:px-3"
-										onclick={() => {
-											pendingResetId = null;
-											delete resetErrors[disc.id];
-										}}
-									>
-										Cancel
-									</button>
 								</div>
 							</div>
+						</div>
+						{#if disc.status === 'ripping'}
+							<!-- Progress, the stale warning, Reset and Remove for a ripping
+							     disc are in its card at the top of the page. -->
+						{:else if pendingRemoveId === disc.id}
+							<div class="ml-auto">{@render removeConfirm(disc)}</div>
+						{:else if pendingResetId === disc.id}
+							<div class="ml-auto">{@render resetConfirm(disc)}</div>
 						{:else}
 							<div class="ml-auto flex items-center gap-2">
 								{#if disc.armedAt !== null}
-									<span
-										class="rounded-full bg-blue-100 px-3 py-1 text-xs font-medium text-blue-800 dark:bg-blue-900 dark:text-blue-200"
-									>
-										Armed
-									</span>
+									<span class="chip bg-st-rip-bg text-st-rip-fg">Armed</span>
 								{:else if disc.status === 'not_started'}
 									{#if earlierDiscIncomplete(disc)}
 										<span
-											class="text-xs text-amber-600 dark:text-amber-400"
+											class="text-xs font-medium text-st-warn-fg"
 											title="Ripping out of order can leave TV episode numbering wrong - finish the earlier disc of this title first."
 										>
 											⚠ Disc {disc.discNumber! - 1}+ not complete yet
 										</span>
 									{:else}
-										<button
-											class="rounded-md border px-2 py-1 text-xs hover:bg-gray-50 max-sm:min-h-11 max-sm:px-3 max-sm:text-sm dark:hover:bg-gray-800"
-											onclick={() => arm(disc.id)}
-										>
+										<button class="btn btn-primary btn-sm" onclick={() => arm(disc.id)}>
 											Start ripping
 										</button>
 									{/if}
 								{/if}
-								{#if disc.status === 'ripping' || disc.status === 'staged' || disc.status === 'complete'}
+								{#if disc.status === 'staged' || disc.status === 'complete'}
 									<button
-										class="rounded-md border px-2 py-1 text-xs hover:bg-gray-50 max-sm:min-h-11 max-sm:px-3 max-sm:text-sm dark:hover:bg-gray-800"
+										class="btn btn-secondary btn-sm"
 										onclick={() => (pendingResetId = disc.id)}
 									>
 										Reset
 									</button>
 								{/if}
 								<button
-									class="inline-flex items-center justify-center rounded-md border p-1.5 text-gray-500 hover:bg-gray-50 hover:text-red-600 max-sm:min-h-11 max-sm:min-w-11 dark:hover:bg-gray-800"
+									class="btn btn-danger btn-icon btn-sm"
 									onclick={() => (pendingRemoveId = disc.id)}
 									aria-label="Remove disc"
 									title="Remove"
 								>
-									<svg viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4">
-										<path
-											fill-rule="evenodd"
-											d="M8.75 1A2.75 2.75 0 0 0 6 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 1 0 .23 1.482l.149-.022.841 10.518A2.75 2.75 0 0 0 7.596 19h4.807a2.75 2.75 0 0 0 2.742-2.53l.841-10.52.149.023a.75.75 0 0 0 .23-1.482A41.03 41.03 0 0 0 14 4.193V3.75A2.75 2.75 0 0 0 11.25 1h-2.5ZM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4ZM8.58 7.72a.75.75 0 0 0-1.5.06l.3 7.5a.75.75 0 1 0 1.5-.06l-.3-7.5Zm4.34.06a.75.75 0 1 0-1.5-.06l-.3 7.5a.75.75 0 1 0 1.5.06l.3-7.5Z"
-											clip-rule="evenodd"
-										/>
-									</svg>
+									{@render trashIcon()}
 								</button>
 							</div>
 						{/if}
@@ -572,3 +655,12 @@
 		{/if}
 	</section>
 </div>
+
+<style>
+	/* Lets the browser skip laying out rows that are far off screen - the
+	   queue can hold a few hundred discs. */
+	.list-row {
+		content-visibility: auto;
+		contain-intrinsic-size: auto 96px;
+	}
+</style>
