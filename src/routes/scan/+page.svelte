@@ -680,7 +680,7 @@
 								href={imdbUrl(candidate.imdbId)}
 								target="_blank"
 								rel="noopener noreferrer"
-								class="font-semibold underline"
+								class="font-semibold underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center"
 							>
 								View on IMDb
 							</a>

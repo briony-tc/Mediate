@@ -604,6 +604,21 @@
 										<span class="chip bg-own-bg text-own-fg">{ownershipLabel[disc.ownership]}</span>
 									{/if}
 								</div>
+								<!-- A rip that finished while this page was open keeps its
+								     progress messages here once it leaves the top card. -->
+								{#if disc.status !== 'ripping' && discStore.progressLog[disc.id]?.length}
+									<div class="mt-1.5 max-w-xs space-y-0.5 rounded-xl bg-st-rip-bg px-2.5 py-1.5">
+										{#each discStore.progressLog[disc.id] as line, i (i)}
+											<p
+												class="text-xs {i === discStore.progressLog[disc.id].length - 1
+													? 'font-semibold text-st-rip-fg'
+													: 'text-muted'}"
+											>
+												{line}
+											</p>
+										{/each}
+									</div>
+								{/if}
 							</div>
 						</div>
 						{#if disc.status === 'ripping'}

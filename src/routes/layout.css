@@ -294,6 +294,19 @@
 	}
 }
 
+/* Any touch screen gets 44px targets, including a phone turned sideways
+   (wider than the sm breakpoint that the max-sm: sizes above use). */
+@media (pointer: coarse) {
+	.btn,
+	.btn-sm,
+	.field {
+		min-height: 2.75rem;
+	}
+	.btn-icon {
+		min-width: 2.75rem;
+	}
+}
+
 /* Small motion only - under reduced motion, presses don't shrink and panels
    fade without sliding (see Sheet.svelte). */
 @media (prefers-reduced-motion: reduce) {
