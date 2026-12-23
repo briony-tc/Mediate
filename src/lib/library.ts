@@ -22,11 +22,13 @@ export const statusLabel: Record<DiscStatus, string> = {
 	complete: 'Complete'
 };
 
+// Theme colours from src/routes/layout.css (light and dark both). Used with
+// StatusBadge, which adds a distinct icon per status as well.
 export const statusClass: Record<DiscStatus, string> = {
-	not_started: 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-200',
-	ripping: 'animate-pulse bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200',
-	staged: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200',
-	complete: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
+	not_started: 'bg-st-idle-bg text-st-idle-fg',
+	ripping: 'bg-st-rip-bg text-st-rip-fg',
+	staged: 'bg-st-warn-bg text-st-warn-fg',
+	complete: 'bg-st-done-bg text-st-done-fg'
 };
 
 export const ownershipLabel: Record<Ownership, string> = {

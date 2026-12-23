@@ -6,11 +6,11 @@ export function isDark(): boolean {
 
 // Keeps the theme-color meta tag (Chrome uses it to tint the Android status
 // bar / gesture-nav bar, including inside the TWA) in sync with the actual
-// theme - matches body's bg-white/dark:bg-gray-900 in layout.css.
+// theme - matches --canvas (light and dark) in src/routes/layout.css.
 function setThemeColorMeta(dark: boolean): void {
 	document
 		.querySelector('meta[name="theme-color"]')
-		?.setAttribute('content', dark ? '#111827' : '#ffffff');
+		?.setAttribute('content', dark ? '#0f1a23' : '#f4fafd');
 }
 
 // Mirrors the inline script in app.html that sets the initial class (and
