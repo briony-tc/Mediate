@@ -628,6 +628,10 @@
 	.tile {
 		content-visibility: auto;
 		contain-intrinsic-size: auto 260px;
+		/* That also clips painting at the tile's edge - leave room for the
+		   keyboard focus ring drawn just outside the button. */
+		padding: 4px;
+		margin: -4px;
 	}
 	.tile-button {
 		transition: transform 90ms ease;
