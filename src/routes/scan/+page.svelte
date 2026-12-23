@@ -478,34 +478,30 @@
 
 <BarcodeScanner onScan={handleScan} {focusSignal} />
 
-<div class="mx-auto max-w-xl space-y-6 p-6">
-	<h1 class="text-2xl font-semibold">Scan a disc</h1>
-	<p class="text-sm text-gray-500">Point the scanner at the barcode — this page is listening.</p>
+<div class="mx-auto max-w-xl space-y-5 px-4 py-6 sm:px-6">
+	<div class="space-y-1">
+		<h1 class="page-title">Scan a disc</h1>
+		<p class="text-sm text-muted">Point the scanner at the barcode — this page is listening.</p>
+	</div>
 
 	<CameraScanner onScan={handleCameraScan} />
 
-	<label class="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
-		<input type="checkbox" bind:checked={sessionLoggingEnabled} />
+	<label
+		class="flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl bg-surface px-4 py-2 text-sm text-muted shadow-soft"
+	>
+		<input type="checkbox" class="h-5 w-5 flex-none" bind:checked={sessionLoggingEnabled} />
 		Log this session for CSV export (e.g. cataloging a batch of discs)
 	</label>
 
 	{#if sessionLoggingEnabled && sessionEntries.length > 0}
-		<div class="flex flex-wrap items-center gap-3 rounded-md border p-3 text-sm">
-			<span>{sessionEntries.length} disc{sessionEntries.length === 1 ? '' : 's'} logged</span>
-			<button
-				type="button"
-				class="ml-auto rounded-md border px-3 py-1 font-medium hover:bg-gray-50 max-sm:min-h-11 dark:hover:bg-gray-800"
-				onclick={downloadSessionCsv}
-			>
+		<div class="card flex flex-wrap items-center gap-2 text-sm">
+			<span class="font-semibold">
+				{sessionEntries.length} disc{sessionEntries.length === 1 ? '' : 's'} logged
+			</span>
+			<button type="button" class="btn btn-secondary ml-auto" onclick={downloadSessionCsv}>
 				Download CSV
 			</button>
-			<button
-				type="button"
-				class="rounded-md border px-3 py-1 max-sm:min-h-11"
-				onclick={clearSession}
-			>
-				Clear
-			</button>
+			<button type="button" class="btn btn-quiet" onclick={clearSession}>Clear</button>
 		</div>
 	{/if}
 
@@ -514,12 +510,13 @@
 			type="text"
 			bind:value={manualQuery}
 			placeholder="Search by title…"
-			class="min-w-0 flex-1 rounded-md border p-2"
+			aria-label="Search by title"
+			class="field min-w-0 flex-1 text-base"
 			onfocus={(e) => e.currentTarget.select()}
 		/>
 		<button
 			type="submit"
-			class="rounded-md border px-4 py-2 max-sm:min-h-11"
+			class="btn btn-secondary"
 			disabled={status === 'loading' || !manualQuery.trim()}
 		>
 			Search
@@ -527,37 +524,56 @@
 	</form>
 
 	<!-- On a phone the message gets the full width, buttons underneath. -->
-	<div class="flex flex-wrap items-center gap-3">
+	<div class="flex flex-wrap items-center gap-2">
 		<p
-			class="min-w-0 flex-1 basis-full rounded-md bg-gray-100 p-3 text-sm sm:basis-0 dark:bg-gray-800"
+			class="flex min-w-0 flex-1 basis-full items-start gap-2 rounded-2xl p-3 text-sm sm:basis-0 {status ===
+			'error'
+				? 'bg-danger-soft'
+				: status === 'loading'
+					? 'bg-st-rip-bg text-st-rip-fg'
+					: 'bg-raised'}"
 			role="status"
 		>
-			{message}
-		</p>
-		<div class="ml-auto flex gap-3">
-			{#if status === 'error' && retryAction}
-				<button
-					type="button"
-					class="rounded-md border px-3 py-2 text-sm hover:bg-gray-50 max-sm:min-h-11 dark:hover:bg-gray-800"
-					onclick={retry}
+			{#if status === 'loading'}
+				<svg
+					viewBox="0 0 20 20"
+					class="spinner mt-px h-4 w-4 flex-none"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2.5"
+					aria-hidden="true"
 				>
-					Try again
-				</button>
+					<circle cx="10" cy="10" r="7" opacity="0.25" />
+					<path d="M17 10a7 7 0 0 0-7-7" stroke-linecap="round" />
+				</svg>
+			{:else if status === 'error'}
+				<svg
+					viewBox="0 0 20 20"
+					class="mt-px h-4 w-4 flex-none text-danger"
+					fill="currentColor"
+					aria-hidden="true"
+				>
+					<path
+						fill-rule="evenodd"
+						d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495ZM10 5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 10 5Zm0 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"
+						clip-rule="evenodd"
+					/>
+				</svg>
 			{/if}
-			<button
-				type="button"
-				class="rounded-md border px-3 py-2 text-sm hover:bg-gray-50 max-sm:min-h-11 dark:hover:bg-gray-800"
-				onclick={resetFlow}
-			>
-				Reset
-			</button>
+			<span class="min-w-0 break-words">{message}</span>
+		</p>
+		<div class="ml-auto flex gap-2">
+			{#if status === 'error' && retryAction}
+				<button type="button" class="btn btn-secondary" onclick={retry}>Try again</button>
+			{/if}
+			<button type="button" class="btn btn-quiet" onclick={resetFlow}>Reset</button>
 		</div>
 	</div>
 
 	{#if pendingCandidate}
-		<div class="space-y-2 rounded-md border p-3">
+		<div class="card space-y-3">
 			<p class="text-sm">
-				Which season is this? <span class="font-medium">{pendingCandidate.name}</span>
+				Which season is this? <span class="font-bold">{pendingCandidate.name}</span>
 			</p>
 			<!-- Two columns on a phone (season/discs, disc #/ownership,
 			     Add/Cancel), one wrapping row from sm up. -->
@@ -568,7 +584,7 @@
 					bind:value={seasonInput}
 					placeholder="Season number"
 					aria-label="Season number"
-					class="w-full rounded-md border p-2 sm:w-32"
+					class="field w-full sm:w-32"
 				/>
 				<input
 					type="number"
@@ -576,7 +592,7 @@
 					bind:value={discCountInputs[pendingCandidate.id]}
 					placeholder="Discs (1)"
 					aria-label="Number of discs"
-					class="w-full rounded-md border p-2 sm:w-28"
+					class="field w-full sm:w-28"
 				/>
 				<input
 					type="number"
@@ -585,7 +601,7 @@
 					placeholder="Disc # (optional)"
 					aria-label="Disc number"
 					title="Only needed if this season already has other discs tracked - e.g. adding disc 4 of a set where 1-3 are already here."
-					class="w-full rounded-md border p-2 sm:w-36"
+					class="field w-full sm:w-36"
 				/>
 				<select
 					value={ownershipInputs[pendingCandidate.id] ?? 'owned'}
@@ -595,31 +611,26 @@
 							[pendingCandidate!.id]: e.currentTarget.value as Ownership
 						})}
 					aria-label="Ownership"
-					class="w-full rounded-md border p-2 text-sm sm:w-auto"
+					class="field w-full sm:w-auto"
 				>
 					<option value="owned">Owned</option>
 					<option value="wanted">Wanted</option>
 					<option value="digital_only">Digital only</option>
 				</select>
 				<button
-					class="rounded-md border px-4 py-2 max-sm:min-h-11"
+					class="btn btn-primary"
 					onclick={confirmPendingSeason}
 					disabled={status === 'loading'}
 				>
 					Add
 				</button>
-				<button
-					class="rounded-md border px-4 py-2 max-sm:min-h-11"
-					onclick={() => (pendingCandidate = null)}
-				>
-					Cancel
-				</button>
+				<button class="btn btn-quiet" onclick={() => (pendingCandidate = null)}>Cancel</button>
 			</div>
 		</div>
 	{:else if discConflict}
-		<div class="space-y-2 rounded-md border p-3">
+		<div class="card space-y-3">
 			<p class="text-sm">
-				Is this another disc of the same title? <span class="font-medium"
+				Is this another disc of the same title? <span class="font-bold"
 					>{discConflict.candidate.name}</span
 				>
 			</p>
@@ -630,70 +641,66 @@
 					bind:value={discNumberInput}
 					placeholder="Disc number"
 					aria-label="Disc number"
-					class="w-32 rounded-md border p-2"
+					class="field w-32"
 				/>
 				<button
-					class="rounded-md border px-4 py-2 max-sm:min-h-11"
+					class="btn btn-primary"
 					onclick={confirmAdditionalDisc}
 					disabled={status === 'loading' || !discNumberInput}
 				>
 					Add
 				</button>
-				<button class="rounded-md border px-4 py-2 max-sm:min-h-11" onclick={dismissDiscConflict}>
-					Dismiss
-				</button>
+				<button class="btn btn-quiet" onclick={dismissDiscConflict}>Dismiss</button>
 			</div>
 		</div>
 	{:else if candidates.length > 0}
-		<ul class="space-y-2">
+		<ul class="space-y-3">
 			{#each candidates as candidate (candidate.id)}
-				<li class="rounded-md border p-3">
+				<li class="card">
 					<div class="flex items-start gap-3">
 						{#if previewUrls[candidate.id]}
 							<img
 								src={previewUrls[candidate.id]}
 								alt="Cover art for {candidate.name}"
-								class="h-24 w-16 flex-none rounded-sm object-cover"
+								class="h-24 w-16 flex-none rounded-lg object-cover"
 								onerror={() => previewFailed(candidate.id)}
 							/>
 						{:else if previewLoading[candidate.id]}
-							<div
-								class="h-24 w-16 flex-none animate-pulse rounded-sm bg-gray-200 dark:bg-gray-700"
-							></div>
+							<div class="h-24 w-16 flex-none rounded-lg bg-raised motion-safe:animate-pulse"></div>
 						{/if}
 						<div class="min-w-0 flex-1 break-words">
-							<span class="font-medium">{candidate.name}</span>
-							{#if candidate.year}<span class="text-gray-500"> ({candidate.year})</span>{/if}
-							<span class="block text-xs text-gray-500 uppercase">{candidate.type}</span>
+							<span class="font-bold">{candidate.name}</span>
+							{#if candidate.year}<span class="text-muted"> ({candidate.year})</span>{/if}
+							<span class="block text-xs text-muted uppercase">{candidate.type}</span>
 						</div>
 					</div>
-					<div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
+					<div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
 						{#if candidate.imdbId}
 							<a
 								href={imdbUrl(candidate.imdbId)}
 								target="_blank"
 								rel="noopener noreferrer"
-								class="text-blue-600 underline dark:text-blue-400"
+								class="font-semibold underline"
 							>
 								View on IMDb
 							</a>
 						{/if}
 						{#if candidate.id in previewUrls && previewUrls[candidate.id] === null}
-							<span class="text-gray-500">No cover available</span>
+							<span class="text-muted">No cover available</span>
 						{/if}
 						{#if isTv(candidate) && addedSeasonsFor(candidate.id).length > 0}
-							<span class="text-gray-500">
+							<span class="text-muted">
 								Added: season{addedSeasonsFor(candidate.id).length > 1 ? 's' : ''}
 								{addedSeasonsFor(candidate.id).join(', ')}
 							</span>
 						{/if}
 						{#if !isTv(candidate) && isAdded(candidate.id, null)}
-							<span class="ml-auto rounded-md border px-3 py-1 font-medium text-gray-500">
+							<span class="chip ml-auto bg-st-done-bg py-1.5 text-sm text-st-done-fg">
 								Added ✓
 							</span>
 						{:else}
 							<!-- Kept together so they wrap as one group under the links. -->
-							<div class="ml-auto flex items-center gap-3">
+							<div class="ml-auto flex items-center gap-2">
 								<select
 									value={ownershipInputs[candidate.id] ?? 'owned'}
 									onchange={(e) =>
@@ -702,7 +709,7 @@
 											[candidate.id]: e.currentTarget.value as Ownership
 										})}
 									aria-label="Ownership for {candidate.name}"
-									class="rounded-md border p-1 text-xs max-sm:min-h-11 max-sm:text-sm"
+									class="field"
 								>
 									<option value="owned">Owned</option>
 									<option value="wanted">Wanted</option>
@@ -715,10 +722,10 @@
 									placeholder="1"
 									aria-label="Number of discs for {candidate.name}"
 									title="Number of discs (leave blank for 1)"
-									class="w-14 rounded-md border p-1 text-xs max-sm:min-h-11 max-sm:text-sm"
+									class="field w-16"
 								/>
 								<button
-									class="rounded-md border px-3 py-1 font-medium hover:bg-gray-50 max-sm:min-h-11 max-sm:px-4 max-sm:text-sm dark:hover:bg-gray-800"
+									class="btn btn-primary"
 									onclick={() => selectCandidate(candidate)}
 									disabled={status === 'loading'}
 								>
@@ -732,3 +739,20 @@
 		</ul>
 	{/if}
 </div>
+
+<style>
+	.spinner {
+		animation: spin 0.9s linear infinite;
+	}
+	@keyframes spin {
+		to {
+			transform: rotate(360deg);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		/* The tinted box and the "Looking up…" text still say it's busy. */
+		.spinner {
+			animation: none;
+		}
+	}
+</style>

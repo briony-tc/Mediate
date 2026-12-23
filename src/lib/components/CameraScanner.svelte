@@ -98,32 +98,43 @@
 	<button
 		bind:this={openButton}
 		type="button"
-		class="min-h-11 w-full rounded-md border px-4 py-2 font-medium hover:bg-gray-50 sm:w-auto dark:hover:bg-gray-800"
+		class="btn btn-primary w-full text-base sm:w-auto"
 		onclick={open}
 	>
+		<svg
+			viewBox="0 0 24 24"
+			class="h-5 w-5"
+			fill="none"
+			stroke="currentColor"
+			stroke-width="2"
+			stroke-linecap="round"
+			stroke-linejoin="round"
+			aria-hidden="true"
+		>
+			<path
+				d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"
+			/>
+			<path d="M7 9v6M10 9v6M13 9v6M16.5 9v6" />
+		</svg>
 		Scan with camera
 	</button>
 
+	<!-- Always dark (it's a viewfinder), whatever the app's theme. -->
 	<dialog
 		bind:this={dialogEl}
 		onclose={handleClose}
 		aria-labelledby="camera-scanner-title"
-		class="m-auto w-full max-w-md rounded-md border bg-white p-4 text-gray-900 dark:bg-gray-800 dark:text-gray-100"
+		class="camera force-dark"
 	>
 		<div class="flex items-center justify-between gap-2">
-			<h2 id="camera-scanner-title" class="text-lg font-medium">Scan with camera</h2>
-			<button
-				bind:this={closeButton}
-				type="button"
-				class="min-h-11 rounded-md border px-4 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-700"
-				onclick={close}
-			>
+			<h2 id="camera-scanner-title" class="text-xl font-bold tracking-tight">Scan with camera</h2>
+			<button bind:this={closeButton} type="button" class="btn btn-secondary" onclick={close}>
 				Close
 			</button>
 		</div>
 
 		<div
-			class="relative mt-3 overflow-hidden rounded-md bg-black"
+			class="relative mt-4 overflow-hidden rounded-2xl bg-black"
 			class:hidden={phase === 'problem'}
 		>
 			<video
@@ -137,12 +148,20 @@
 			></video>
 			<!-- Framing guide - a barcode roughly filling this box reads fastest. -->
 			<div
-				class="pointer-events-none absolute inset-x-8 top-1/2 h-1/3 -translate-y-1/2 rounded-md border-2 border-white/80"
+				class="pointer-events-none absolute inset-x-8 top-1/2 h-1/3 -translate-y-1/2"
 				aria-hidden="true"
-			></div>
+			>
+				<span class="corner top-0 left-0 rounded-tl-xl border-t-4 border-l-4"></span>
+				<span class="corner top-0 right-0 rounded-tr-xl border-t-4 border-r-4"></span>
+				<span class="corner bottom-0 left-0 rounded-bl-xl border-b-4 border-l-4"></span>
+				<span class="corner right-0 bottom-0 rounded-br-xl border-r-4 border-b-4"></span>
+				{#if phase === 'scanning'}
+					<span class="scanline"></span>
+				{/if}
+			</div>
 		</div>
 
-		<p class="mt-3 text-sm" role="status">
+		<p class="mt-4 text-sm leading-relaxed" role="status">
 			{#if phase === 'problem' && problem}
 				{problemMessages[problem]}
 			{:else if phase === 'scanning' && slow}
@@ -156,19 +175,91 @@
 		</p>
 
 		{#if phase === 'problem' && problem && retryable.includes(problem)}
-			<button
-				type="button"
-				class="mt-3 min-h-11 rounded-md border px-4 py-2 font-medium hover:bg-gray-50 dark:hover:bg-gray-700"
-				onclick={retry}
-			>
-				Try again
-			</button>
+			<button type="button" class="btn btn-primary mt-3" onclick={retry}>Try again</button>
 		{/if}
 	</dialog>
 {/if}
 
 <style>
-	dialog::backdrop {
-		background: rgb(0 0 0 / 0.5);
+	/* Phone: slides up from the bottom; wider screens: centred. */
+	.camera {
+		margin: auto 0 0;
+		width: 100%;
+		max-width: 100%;
+		max-height: 100dvh;
+		overflow-y: auto;
+		padding: 1.25rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom));
+		border: 0;
+		border-radius: 1.5rem 1.5rem 0 0;
+		background: var(--canvas);
+		color: var(--ink);
+		opacity: 1;
+		transform: translateY(0);
+		transition:
+			opacity 160ms ease,
+			transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+			overlay 200ms allow-discrete,
+			display 200ms allow-discrete;
+	}
+	.camera:not([open]) {
+		opacity: 0;
+		transform: translateY(24px);
+	}
+	@starting-style {
+		.camera[open] {
+			opacity: 0;
+			transform: translateY(24px);
+		}
+	}
+	@media (min-width: 640px) {
+		.camera {
+			margin: auto;
+			width: calc(100% - 2rem);
+			max-width: 28rem;
+			border-radius: 1.5rem;
+			padding: 1.5rem;
+		}
+	}
+	.camera::backdrop {
+		background: var(--backdrop);
+	}
+	.corner {
+		position: absolute;
+		width: 1.75rem;
+		height: 1.75rem;
+		border-color: var(--accent);
+	}
+	/* A slow sweep while the camera is looking - still under reduced motion. */
+	.scanline {
+		position: absolute;
+		inset-inline: 0.5rem;
+		top: 50%;
+		height: 2px;
+		border-radius: 999px;
+		background: var(--coral);
+		box-shadow: 0 0 8px var(--coral);
+		animation: sweep 1.8s ease-in-out infinite alternate;
+	}
+	@keyframes sweep {
+		from {
+			transform: translateY(-1.5rem);
+		}
+		to {
+			transform: translateY(1.5rem);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.scanline {
+			animation: none;
+		}
+		.camera,
+		.camera:not([open]) {
+			transform: none;
+		}
+		@starting-style {
+			.camera[open] {
+				transform: none;
+			}
+		}
 	}
 </style>

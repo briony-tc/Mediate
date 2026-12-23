@@ -75,8 +75,11 @@
 }
 
 /* Deep-slate dark version - its own palette rather than an inversion: the
-   disc keeps its pale-blue body (dimmed) so it still reads as the icon. */
-:root.dark {
+   disc keeps its pale-blue body (dimmed) so it still reads as the icon.
+   .force-dark gives one part of the page (the camera viewfinder) the dark
+   palette whatever the theme. */
+:root.dark,
+.force-dark {
 	--canvas: #0f1a23;
 	--surface: #172633;
 	--raised: #203445;
