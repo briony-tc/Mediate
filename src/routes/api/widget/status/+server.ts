@@ -16,7 +16,14 @@ import { discs, pipelineEvents } from '$lib/server/db/schema';
  */
 export const GET: RequestHandler = async () => {
 	const armed = db.select().from(discs).where(isNotNull(discs.armedAt)).get();
-	const ripping = db.select().from(discs).where(eq(discs.status, 'ripping')).get();
+	// Newest report first: an earlier failed rip also sits at 'ripping', and
+	// must not hide the one that's actually running.
+	const ripping = db
+		.select()
+		.from(discs)
+		.where(eq(discs.status, 'ripping'))
+		.orderBy(desc(discs.updatedAt))
+		.get();
 	const failure = db
 		.select()
 		.from(pipelineEvents)

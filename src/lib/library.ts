@@ -50,7 +50,7 @@ export const pipelineEventLabel: Record<PipelineEventKind, string> = {
 // /api/rip-progress pings in between - auto-rip.sh only pings at title-loop
 // boundaries (see rip-progress/+server.ts). This threshold is deliberately
 // generous and purely informational - it never auto-triggers a reset, unlike
-// the much shorter RIPPING_RESET_SAFETY_WINDOW_MS in api/unlink/+server.ts,
+// the much shorter RIP_QUIET_MS in server/watcher/reconcile.ts,
 // which only cares whether a file handle is open *right now*, not whether an
 // hours-long rip is progressing normally.
 export const STALE_RIP_THRESHOLD_MS = 3 * 60 * 60 * 1000;

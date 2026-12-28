@@ -1,8 +1,8 @@
 import { readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
-import { and, eq, inArray, isNotNull, isNull, ne, or } from 'drizzle-orm';
+import { and, eq, gte, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
 import { db } from '../db';
-import { discs, unmatchedFiles } from '../db/schema';
+import { discs, pipelineEvents, unmatchedFiles } from '../db/schema';
 import { AUTO_MATCH_THRESHOLD, SUGGEST_THRESHOLD, findBestDiscMatch } from '../matching/match';
 import { emit } from '../events';
 import { serverEnv } from '../env';
@@ -201,19 +201,54 @@ function resolveUnmatched(existing: typeof unmatchedFiles.$inferSelect | undefin
 export const ARMED_STALE_FOLDER_MS = 30 * 60 * 1000;
 
 /**
- * Newest mtime of a staging folder and its direct entries (MakeMKV writes
+ * Newest mtime of the files directly in a staging folder (MakeMKV writes
  * flat, one level down), or null if it can't be read - e.g. it's already gone
- * - in which case nothing says it's stale.
+ * - in which case nothing says it's stale. The folder's own mtime only counts
+ * while it's empty: taking a file out of an old folder changes it too, and
+ * that isn't a rip.
  */
 function lastWrittenAt(absolutePath: string): number | null {
 	try {
-		return Math.max(
-			statSync(absolutePath).mtimeMs,
-			...readdirSync(absolutePath).map((name) => statSync(join(absolutePath, name)).mtimeMs)
-		);
+		const files = readdirSync(absolutePath).filter((name) => !name.startsWith('.'));
+		if (files.length === 0) return statSync(absolutePath).mtimeMs;
+		return Math.max(...files.map((name) => statSync(join(absolutePath, name)).mtimeMs));
 	} catch {
 		return null;
 	}
+}
+
+/**
+ * makemkvcon writes continuously while saving a title and pauses for a minute
+ * or so between titles, so a folder quiet for this long isn't being ripped to.
+ */
+const RIP_QUIET_MS = 10 * 60 * 1000;
+
+/**
+ * Whether a rip may still be writing to this staging folder. Recent writes say
+ * yes, unless something since then says that rip is over: a disc was filed
+ * from it, or rip-complete reported it finished without finding its disc.
+ */
+export function ripMayBeRunning(absolutePath: string): boolean {
+	const written = lastWrittenAt(absolutePath);
+	if (written === null || Date.now() - written >= RIP_QUIET_MS) return false;
+	const filed = db
+		.select()
+		.from(discs)
+		.where(
+			and(
+				eq(discs.stagedPath, absolutePath),
+				eq(discs.status, 'complete'),
+				gte(discs.completedAt, written)
+			)
+		)
+		.get();
+	if (filed) return false;
+	return !db
+		.select()
+		.from(pipelineEvents)
+		.where(and(eq(pipelineEvents.kind, 'rip_needs_review'), gte(pipelineEvents.createdAt, written)))
+		.all()
+		.some((event) => event.message.includes(`(${absolutePath})`));
 }
 
 export function onFileSeen(absolutePath: string, relativePath: string, tree: Tree) {
@@ -231,10 +266,15 @@ export function onFileSeen(absolutePath: string, relativePath: string, tree: Tre
 		.where(
 			tree === 'staging'
 				? and(eq(discs.stagedPath, absolutePath), ne(discs.status, 'complete'))
-				: eq(discs.completePath, absolutePath)
+				: // A film's completePath is its file, but the watcher sees the
+					// folder - so a disc filed inside this folder counts too, or the
+					// folder gets matched all over again.
+					or(
+						eq(discs.completePath, absolutePath),
+						sql`substr(${discs.completePath}, 1, length(${absolutePath + sep})) = ${absolutePath + sep}`
+					)
 		)
 		.get();
-	if (alreadyLinked) return;
 
 	const existingUnmatched = db
 		.select()
@@ -242,6 +282,10 @@ export function onFileSeen(absolutePath: string, relativePath: string, tree: Tre
 		.where(eq(unmatchedFiles.path, absolutePath))
 		.get();
 	if (existingUnmatched && existingUnmatched.resolution !== 'unresolved') return;
+	if (alreadyLinked) {
+		resolveUnmatched(existingUnmatched);
+		return;
+	}
 
 	if (tree === 'jellyfin') {
 		const parsed = parseJellyfinPath(relativePath);

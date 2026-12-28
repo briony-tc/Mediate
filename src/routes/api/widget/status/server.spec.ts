@@ -87,4 +87,18 @@ describe('GET /api/widget/status', () => {
 		expect(data.ripping).toMatchObject({ title: 'Inception' });
 		expect(data.failed).toBeNull();
 	});
+
+	it('reports the running rip, not an older failed one still marked ripping', async () => {
+		makeDisc({ title: 'Failed', status: 'ripping', updatedAt: 1000 });
+		testDb
+			.insert(pipelineEvents)
+			.values({ kind: 'rip_failed', message: 'Failed: too old', createdAt: 2000 })
+			.run();
+		makeDisc({ title: 'Running', watchmodeId: 2, status: 'ripping', updatedAt: 3000 });
+
+		const data = await (await GET({} as Parameters<typeof GET>[0])).json();
+
+		expect(data.ripping).toMatchObject({ title: 'Running' });
+		expect(data.failed).toBeNull();
+	});
 });

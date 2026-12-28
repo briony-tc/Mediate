@@ -5,6 +5,7 @@ import { db } from '$lib/server/db';
 import { discs, unmatchedFiles } from '$lib/server/db/schema';
 import { emit } from '$lib/server/events';
 import { promoteToJellyfin } from '$lib/server/promote';
+import { ripMayBeRunning } from '$lib/server/watcher/reconcile';
 
 export const POST: RequestHandler = async ({ request }) => {
 	const body = await request.json();
@@ -28,6 +29,18 @@ export const POST: RequestHandler = async ({ request }) => {
 	let disc: typeof discs.$inferSelect | undefined;
 
 	if (unmatchedFile.tree === 'staging') {
+		// Filing now would take the titles finished so far, mark the disc
+		// complete and strand the rest. Arming links a running rip safely.
+		if (ripMayBeRunning(unmatchedFile.path)) {
+			return json(
+				{
+					error:
+						'This looks like it is still ripping. Press "Start ripping" on the right title to ' +
+						'match it now, or link it here once the rip has finished.'
+				},
+				{ status: 409 }
+			);
+		}
 		// A staging folder only ever gets auto-filed by /api/rip-complete, fired
 		// once by auto-rip.sh right after the rip finishes. A folder that's
 		// still unmatched at that point (no disc existed yet to link it to)

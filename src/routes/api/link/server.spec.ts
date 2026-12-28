@@ -1,10 +1,10 @@
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import { createDb } from '$lib/server/db/client';
-import { discs, unmatchedFiles } from '$lib/server/db/schema';
+import { discs, pipelineEvents, unmatchedFiles } from '$lib/server/db/schema';
 
 const testDb = createDb(':memory:');
 migrate(testDb, { migrationsFolder: 'drizzle' });
@@ -36,6 +36,7 @@ afterEach(() => {
 	rmSync(join(stagingRoot, '..'), { recursive: true, force: true });
 	testDb.delete(unmatchedFiles).run();
 	testDb.delete(discs).run();
+	testDb.delete(pipelineEvents).run();
 });
 
 describe('POST /api/link', () => {
@@ -53,6 +54,8 @@ describe('POST /api/link', () => {
 		const stagingFolder = join(stagingRoot, 'Weird Name');
 		mkdirSync(stagingFolder, { recursive: true });
 		writeFileSync(join(stagingFolder, 'title_t00.mkv'), 'x');
+		const old = new Date(Date.now() - 20 * 60 * 1000);
+		utimesSync(join(stagingFolder, 'title_t00.mkv'), old, old);
 
 		const [disc] = testDb
 			.insert(discs)
@@ -123,5 +126,39 @@ describe('POST /api/link', () => {
 			status: 'complete',
 			completePath: '/jellyfin/movies/Weird Name'
 		});
+	});
+
+	it('refuses while the folder is still being ripped to, then allows it once the rip has finished', async () => {
+		const stagingFolder = join(stagingRoot, 'Weird Name');
+		mkdirSync(stagingFolder);
+		writeFileSync(join(stagingFolder, 'title_t00.mkv'), 'x');
+		const [disc] = testDb
+			.insert(discs)
+			.values({ title: 'Inception', mediaType: 'movie', watchmodeId: 1 })
+			.returning()
+			.all();
+		const [unmatched] = testDb
+			.insert(unmatchedFiles)
+			.values({ path: stagingFolder, tree: 'staging' })
+			.returning()
+			.all();
+		const body = { unmatchedFileId: unmatched.id, discId: disc.id };
+
+		expect((await POST(makeRequest(body))).status).toBe(409);
+		expect(readdirSync(stagingFolder)).toEqual(['title_t00.mkv']);
+		expect(testDb.select().from(discs).all()[0].status).toBe('not_started');
+		expect(testDb.select().from(unmatchedFiles).all()[0].resolution).toBe('unresolved');
+
+		// What rip-complete logs when no disc claims the finished folder.
+		testDb
+			.insert(pipelineEvents)
+			.values({
+				kind: 'rip_needs_review',
+				message: `"Weird Name" (${stagingFolder}) finished ripping`,
+				createdAt: Date.now() + 1
+			})
+			.run();
+		const data = await (await POST(makeRequest(body))).json();
+		expect(data.disc.status).toBe('complete');
 	});
 });
