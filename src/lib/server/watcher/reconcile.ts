@@ -44,7 +44,10 @@ const JELLYFIN_EXTRAS_FOLDERS = new Set([
 	'shorts',
 	'featurettes',
 	'trailers',
-	'other'
+	'other',
+	'extras',
+	'clips',
+	'samples'
 ]);
 
 /**
@@ -68,6 +71,10 @@ export function parseJellyfinPath(relativePath: string): ParsedJellyfinPath | nu
 
 	if (category === 'tv') {
 		if (segments.length < 3) return null;
+		// A show's or a season's extras: not a season to match, nor "unmatched".
+		if (segments.slice(2, 4).some((name) => JELLYFIN_EXTRAS_FOLDERS.has(name.toLowerCase()))) {
+			return null;
+		}
 		return { mediaType: 'tv', title, season: parseSeasonNumber(segments[2]) };
 	}
 

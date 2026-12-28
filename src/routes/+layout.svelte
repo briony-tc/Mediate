@@ -10,12 +10,14 @@
 	const webTabs = [
 		{ href: '/', label: 'Rip Queue' },
 		{ href: '/collection', label: 'Collection' },
-		{ href: '/scan', label: 'Scan' }
+		{ href: '/scan', label: 'Scan' },
+		{ href: '/files', label: 'Files' }
 	];
 	const tabs = [
 		{ href: '/', label: 'Queue' },
 		{ href: '/collection', label: 'Collection' },
-		{ href: '/scan', label: 'Scan' }
+		{ href: '/scan', label: 'Scan' },
+		{ href: '/files', label: 'Files' }
 	];
 	let pathname = $derived(page.url.pathname);
 
@@ -51,7 +53,7 @@
 
 <nav class="px-4 pt-3 pb-1 sm:px-6">
 	<div class="mx-auto flex max-w-6xl items-center gap-2">
-		<!-- The app icon - skipped on a phone-sized browser tab, where the three
+		<!-- The app icon - skipped on a phone-sized browser tab, where the
 		     links need the room. -->
 		<img
 			src="/icons/icon-192.png"
@@ -60,7 +62,7 @@
 			height="32"
 			class="hidden h-8 w-8 flex-none sm:block standalone:block"
 		/>
-		<!-- Web only - the installed app gets the same three destinations as a
+		<!-- Web only - the installed app gets the same destinations as a
 		     bottom icon tab bar instead (below), so this whole group is redundant
 		     there. -->
 		<div class="flex min-w-0 items-center gap-1 standalone:hidden">
@@ -159,7 +161,7 @@
 						<rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
 						<rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
 					</svg>
-				{:else}
+				{:else if tab.href === '/scan'}
 					<svg
 						viewBox="0 0 24 24"
 						fill="none"
@@ -173,6 +175,19 @@
 						<path d="M16 4h4v4" />
 						<path d="M20 16v4h-4" />
 						<path d="M8 20H4v-4" />
+					</svg>
+				{:else}
+					<svg
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.75"
+						stroke-linejoin="round"
+						class="h-6 w-6"
+					>
+						<path
+							d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4l2 2.5h9A1.5 1.5 0 0 1 21 9v8.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"
+						/>
 					</svg>
 				{/if}
 			</span>

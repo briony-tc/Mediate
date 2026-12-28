@@ -3,6 +3,7 @@ import type { PageServerLoad } from './$types';
 import { db } from '$lib/server/db';
 import { discs, pipelineEvents, unmatchedFiles } from '$lib/server/db/schema';
 import { serverEnv } from '$lib/server/env';
+import { fileLink } from '$lib/server/files';
 
 // This is the Rip Queue page - only discs that still need pipeline action
 // (not_started/ripping/staged) belong here. A completed disc has nothing
@@ -34,7 +35,7 @@ export const load: PageServerLoad = async () => {
 
 	return {
 		discs: allDiscs,
-		unmatchedFiles: needsAttention,
+		unmatchedFiles: needsAttention.map((file) => ({ ...file, ...fileLink(file) })),
 		pipelineEvents: recentIssues,
 		// Public by design - the VAPID public key is meant to be handed to the
 		// browser's Push API, unlike VAPID_PRIVATE_KEY.

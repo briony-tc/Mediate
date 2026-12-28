@@ -42,6 +42,14 @@ afterEach(() => {
 });
 
 describe('parseJellyfinPath', () => {
+	it.each([
+		'tv/Lost/Season 3/behind the scenes',
+		'tv/Lost/Extras',
+		'tv/Lost/Season 3/Featurettes/a.mkv'
+	])('ignores TV extras: %s', (path) => {
+		expect(parseJellyfinPath(path.split('/').join(sep))).toBeNull();
+	});
+
 	it('parses a movie path', () => {
 		expect(parseJellyfinPath(['movies', 'Inception (2010)', 'Inception.mkv'].join(sep))).toEqual({
 			mediaType: 'movie',

@@ -4,16 +4,22 @@ A self-hosted tracker for migrating a physical DVD/Blu-ray collection onto a [Je
 
 <table>
   <tr>
-    <td><img src="docs/screenshots/Collections_light.png" width="400" /></td>
-    <td><img src="docs/screenshots/Collections_list_light.png" width="400" /></td>
+    <td><img src="docs/screenshots/rip-queue-light.webp" alt="Rip Queue: a disc being ripped, and a held-back video to sort" width="400" /></td>
+    <td><img src="docs/screenshots/collection-light.webp" alt="Collection: a poster grid with each title&#39;s status" width="400" /></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/Scan_light.png" width="400" /></td>
-    <td><img src="docs/screenshots/Scan_search.png" width="400" /></td>
+    <td><img src="docs/screenshots/files-light.webp" alt="Files: watching a held-back video and choosing where it goes" width="400" /></td>
+    <td><img src="docs/screenshots/collection-dark.webp" alt="Collection in dark mode" width="400" /></td>
   </tr>
+</table>
+
+On a phone:
+
+<table>
   <tr>
-    <td><img src="docs/screenshots/Rip-queue_light.png"/></td>
-    <td><img src="docs/screenshots/Collections_dark-mode.png"/></td>
+    <td><img src="docs/screenshots/phone-rip-queue-light.webp" alt="Rip Queue on a phone" width="260" /></td>
+    <td><img src="docs/screenshots/phone-files-dark.webp" alt="Files on a phone in dark mode" width="260" /></td>
+    <td><img src="docs/screenshots/phone-scan-light.webp" alt="Scan on a phone, with Scan with camera" width="260" /></td>
   </tr>
 </table>
 
@@ -25,6 +31,14 @@ A self-hosted tracker for migrating a physical DVD/Blu-ray collection onto a [Je
 4. Two filesystem watchers (one for your rip-staging folder, one for your Jellyfin library folder) reconcile filenames against your discs as you rip and file them, updating status live in the browser over SSE — no page refresh needed.
 
 Statuses: **not_started** (not yet ripped) → **staged** (ripped, not yet in Jellyfin) → **complete** (ripped, filed, and in Jellyfin).
+
+## Managing files
+
+The **Files** page browses your staging and Jellyfin folders. You can watch a video, move or rename files and folders, and delete leftovers. When a rip holds back a video that looks like bonus content, the Rip Queue links straight to it, with one-tap options to file it as bonus content or as the next episode.
+
+- Watching needs `ffmpeg` and `ffprobe`, because browsers can't play raw DVD/Blu-ray video. The Docker image includes them; for local development install them yourself. The video is converted as it plays, and nothing extra is saved.
+- Nothing is ever overwritten, a rip in progress can't be touched, and files can only be deleted from staging. To delete a library file, move it to staging first.
+- **Mediate has no login.** Anyone who can open it can move files and delete them from staging, so keep it on your home network or VPN, or put it behind a proxy that asks for a password.
 
 ## Prerequisites
 
