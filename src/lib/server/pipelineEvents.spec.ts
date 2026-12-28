@@ -65,4 +65,13 @@ describe('logPipelineEvent', () => {
 		insertSpy.mockRestore();
 		errorSpy.mockRestore();
 	});
+
+	it('keeps a second problem of the same kind when it is about something else', () => {
+		logPipelineEvent('tv_bonus_content_excluded', 'a.mkv');
+		logPipelineEvent('tv_bonus_content_excluded', 'b.mkv');
+		logPipelineEvent('tv_bonus_content_excluded', 'b.mkv');
+
+		const rows = testDb.select().from(pipelineEvents).all();
+		expect(rows.map((r) => r.message)).toEqual(['a.mkv', 'b.mkv']);
+	});
 });

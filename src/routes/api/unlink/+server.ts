@@ -1,11 +1,10 @@
-import { readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
 import { json } from '@sveltejs/kit';
 import { and, eq } from 'drizzle-orm';
 import type { RequestHandler } from './$types';
 import { db } from '$lib/server/db';
 import { discs, unmatchedFiles } from '$lib/server/db/schema';
 import { emit } from '$lib/server/events';
+import { ripMayBeRunning } from '$lib/server/watcher/reconcile';
 
 /**
  * Undoes a bad /api/link match (e.g. an extras subfolder linked instead of
@@ -15,7 +14,7 @@ import { emit } from '$lib/server/events';
  * reappears in Needs Attention instead of staying silently consumed.
  * not_started has nothing to undo, so it's excluded. 'ripping' is allowed,
  * but only when the staging folder hasn't been touched recently (see
- * stagingFolderRecentlyActive below) - a live makemkvcon process writes to
+ * ripMayBeRunning) - a live makemkvcon process writes to
  * its output continuously, so a folder that's gone quiet for the whole
  * safety window is a reliable enough signal that the rip is actually dead,
  * not just between titles. No force-bypass: if this check is ever wrong, the
@@ -31,22 +30,6 @@ import { emit } from '$lib/server/events';
  * duplicating the season. Movies don't have this risk - a re-rip files to
  * the same fixed filename and safely overwrites.
  */
-const RIPPING_RESET_SAFETY_WINDOW_MS = 10 * 60 * 1000;
-
-function stagingFolderRecentlyActive(stagedPath: string): boolean {
-	let entries: string[];
-	try {
-		entries = readdirSync(stagedPath);
-	} catch {
-		return false; // folder's gone - nothing can be actively writing to it
-	}
-	const mtimes = [
-		statSync(stagedPath).mtimeMs,
-		...entries.map((name) => statSync(join(stagedPath, name)).mtimeMs)
-	];
-	return Date.now() - Math.max(...mtimes) < RIPPING_RESET_SAFETY_WINDOW_MS;
-}
-
 export const POST: RequestHandler = async ({ request }) => {
 	const body = await request.json();
 	const discId = Number(body?.discId);
@@ -65,11 +48,7 @@ export const POST: RequestHandler = async ({ request }) => {
 			{ status: 409 }
 		);
 	}
-	if (
-		disc.status === 'ripping' &&
-		disc.stagedPath &&
-		stagingFolderRecentlyActive(disc.stagedPath)
-	) {
+	if (disc.status === 'ripping' && disc.stagedPath && ripMayBeRunning(disc.stagedPath)) {
 		return json(
 			{
 				error:

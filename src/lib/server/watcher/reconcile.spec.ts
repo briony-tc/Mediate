@@ -345,6 +345,26 @@ describe('onFileSeen - jellyfin tree (movies/tv/season convention)', () => {
 		expect(updated?.completePath).toBe(absolute);
 	});
 
+	it('leaves a filed film alone when the watcher sees its folder, even with a second copy listed', () => {
+		const folder = join('/jellyfin/movies', 'Inception (2010)');
+		const filed = seedDisc({
+			year: 2010,
+			discNumber: 1,
+			status: 'complete',
+			completePath: join(folder, 'Inception-cd1.mkv')
+		});
+		seedDisc({ year: 2010, discNumber: 2 });
+		// Left over from before this was fixed: goes away by itself.
+		testDb.insert(unmatchedFiles).values({ path: folder, tree: 'jellyfin' }).run();
+
+		onFileSeen(folder, join('movies', 'Inception (2010)'), 'jellyfin');
+
+		expect(testDb.select().from(unmatchedFiles).all()).toHaveLength(0);
+		const rows = testDb.select().from(discs).all();
+		expect(rows.find((d) => d.id === filed.id)?.completePath).toBe(filed.completePath);
+		expect(rows.find((d) => d.id !== filed.id)?.status).toBe('not_started');
+	});
+
 	it('re-matches a renamed folder for an already-complete disc instead of flagging it unmatched', () => {
 		const disc = seedDisc({
 			title: 'Inception',

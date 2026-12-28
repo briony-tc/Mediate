@@ -171,14 +171,20 @@
 		return discStore.discs.filter((d) => d.status !== 'complete');
 	}
 
+	let linkErrors = $state<Record<number, string>>({});
+
 	async function link(unmatchedFileId: number, discId: number) {
 		const response = await fetch('/api/link', {
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
 			body: JSON.stringify({ unmatchedFileId, discId })
 		});
+		const data = await response.json().catch(() => null);
+		linkErrors = {
+			...linkErrors,
+			[unmatchedFileId]: response.ok ? '' : (data?.error ?? "That didn't work. Try again.")
+		};
 		if (!response.ok) return;
-		const data = await response.json();
 		unmatched = unmatched.filter((u) => u.id !== unmatchedFileId);
 		discStore.discs = discStore.discs.map((d) => (d.id === discId ? data.disc : d));
 	}
@@ -541,6 +547,7 @@
 							{/if}
 							<button class="btn btn-quiet" onclick={() => ignore(file.id)}>Ignore</button>
 						</div>
+						<p class="text-sm text-danger empty:hidden" role="alert">{linkErrors[file.id]}</p>
 					</li>
 				{/each}
 			</ul>

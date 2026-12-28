@@ -109,7 +109,9 @@ report_failure() {
 		>>"$LOG_FILE" 2>&1 || log "Could not tell mediate about the failure (non-fatal)"
 }
 
-LABEL=$(blkid -o value -s LABEL "$DRIVE" 2>/dev/null)
+# `|| LABEL=""`: blkid exits non-zero when there's no label, and under `set -e`
+# that would end the script here, before the failure below gets reported.
+LABEL=$(blkid -o value -s LABEL "$DRIVE" 2>/dev/null) || LABEL=""
 if [ -z "$LABEL" ]; then
 	log "Could not read a volume label from $DRIVE, aborting"
 	report_failure "Couldn't read the disc's volume label"
