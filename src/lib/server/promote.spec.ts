@@ -239,6 +239,27 @@ describe('promoteToJellyfin - tv', () => {
 		expect(events[0].kind).toBe('tv_bonus_content_excluded');
 	});
 
+	it('still finishes when an earlier rip in a same-named folder left a notice at that path', () => {
+		// Two discs can share a volume label, so the held-back file's path can
+		// already have a (say, ignored) notice from an older rip.
+		const outlier = join(stagingFolder, 'title_t03.mkv');
+		testDb
+			.insert(unmatchedFiles)
+			.values({ path: outlier, tree: 'staging', resolution: 'ignored' })
+			.run();
+		writeFileSync(join(stagingFolder, 'title_t00.mkv'), 'x'.repeat(1000));
+		writeFileSync(join(stagingFolder, 'title_t01.mkv'), 'x'.repeat(1000));
+		writeFileSync(join(stagingFolder, 'title_t02.mkv'), 'x'.repeat(1000));
+		writeFileSync(outlier, 'x'.repeat(300));
+		const disc = seedDisc({ title: 'Criminal Minds', mediaType: 'tv', season: 3 });
+
+		expect(promoteToJellyfin(disc, stagingFolder)).toBe('promoted');
+		expect(testDb.select().from(discs).get()?.status).toBe('complete');
+		const notices = testDb.select().from(unmatchedFiles).all();
+		expect(notices).toHaveLength(1);
+		expect(notices[0].resolution).toBe('unresolved');
+	});
+
 	it('does not flag anything when there are fewer than 3 titles, even if sizes differ a lot', () => {
 		writeFileSync(join(stagingFolder, 'title_t00.mkv'), 'x'.repeat(1000));
 		writeFileSync(join(stagingFolder, 'title_t01.mkv'), 'x'.repeat(50));

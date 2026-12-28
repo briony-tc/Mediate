@@ -215,7 +215,14 @@ export function promoteToJellyfin(disc: Disc, stagingFolderAbsolutePath: string)
 				// look at, same as any other unmatched staging file, rather than
 				// guessing whether it's disposable.
 				const outlierPath = join(stagingFolderAbsolutePath, outlierName);
-				db.insert(unmatchedFiles).values({ path: outlierPath, tree: 'staging' }).run();
+				// A same-named folder from an earlier rip may have left a notice here.
+				db.insert(unmatchedFiles)
+					.values({ path: outlierPath, tree: 'staging' })
+					.onConflictDoUpdate({
+						target: unmatchedFiles.path,
+						set: { resolution: 'unresolved', bestGuessDiscId: null, bestGuessScore: null }
+					})
+					.run();
 				logPipelineEvent(
 					'tv_bonus_content_excluded',
 					`"${outlierName}" from ${disc.title} looked like bonus content (much shorter than ` +
