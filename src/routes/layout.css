@@ -21,8 +21,10 @@
    #ff7058 are too light for text on white, so they're kept for graphics and
    a deeper blue/red carries text and filled buttons instead.
 
-   The theme-color values (Android status bar) live in app.html and
-   src/lib/theme.ts and must match --canvas.
+   The theme-color values (browser status bar) live in app.html and
+   src/lib/theme.ts and must match --canvas; the installed Android app's
+   bar colours (--canvas, and --surface for the nav bar) are in
+   android/.../MainActivity.kt.
    ------------------------------------------------------------------------- */
 :root {
 	--canvas: #f4fafd;

@@ -1,14 +1,17 @@
 # "The Disc" facelift - notes
 
-Look-and-layout only. No database, API, rip script or Android changes; scanning and lookups work
-exactly as before (the Scan page's and CameraScanner's `<script>` blocks are untouched).
+Look-and-layout only. No database, API or rip script changes, and on Android only the bar colours;
+scanning and lookups work exactly as before (the Scan page's and CameraScanner's `<script>` blocks are untouched).
 
 ## Where things live
 
 - **Colours**: every colour is a CSS custom property in `src/routes/layout.css` (`:root` for light,
   `:root.dark` for the deep-slate dark theme), exposed to Tailwind as `bg-canvas`, `text-muted`,
-  `bg-primary`, `bg-st-rip-bg` and so on. The Android status bar colour (`theme-color`) is set in
-  `src/app.html` and `src/lib/theme.ts` and matches `--canvas`.
+  `bg-primary`, `bg-st-rip-bg` and so on. The browser's status bar colour (`theme-color`) is set in
+  `src/app.html` and `src/lib/theme.ts` and matches `--canvas`. The installed Android app ignores
+  `theme-color`: its status bar (`--canvas`) and nav bar (`--surface`, under the bottom tabs) are
+  set in `android/app/src/main/java/com/mediate/app/MainActivity.kt`, following the phone's own
+  light/dark setting, and only change after the app is rebuilt.
 - **Buttons/fields**: `.btn` + `.btn-primary` (one per area), `.btn-secondary`, `.btn-quiet`
   (Reset/Cancel/Close), `.btn-danger` (Remove/Delete) and `.btn-danger-solid` (their final Confirm);
   `.field` for inputs and selects; `.card`; `.chip`. All in `layout.css`.
@@ -27,7 +30,8 @@ exactly as before (the Scan page's and CameraScanner's `<script>` blocks are unt
 - [x] "Mediate" label in the installed app
 - [x] Light/dark toggle, with its "Switch to light/dark mode" label
 - [x] Installed-app bottom tabs Queue / Collection / Scan with icons and current-page marking
-- [x] Status bar colour follows the theme (light `#f4fafd`, dark `#0f1a23`)
+- [x] Status bar colour follows the theme (light `#f4fafd`, dark `#0f1a23`); in the installed app
+      after a rebuild, with the nav bar matching the bottom tabs
 
 ### Rip Queue
 
