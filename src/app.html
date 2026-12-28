@@ -18,7 +18,8 @@
 			// would leave the status bar always dark regardless of which theme is
 			// actually showing.
 			(function () {
-				var stored = localStorage.getItem('theme');
+				var app = matchMedia('(display-mode: standalone)').matches;
+				var stored = app ? null : localStorage.getItem('theme');
 				var dark = stored ? stored === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
 				document.documentElement.classList.toggle('dark', dark);
 				var meta = document.querySelector('meta[name="theme-color"]');

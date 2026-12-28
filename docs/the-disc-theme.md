@@ -28,7 +28,8 @@ scanning and lookups work exactly as before (the Scan page's and CameraScanner's
 
 - [x] Web links Rip Queue / Collection / Scan - now pill tabs, the current page in slate
 - [x] "Mediate" label in the installed app
-- [x] Light/dark toggle, with its "Switch to light/dark mode" label
+- [x] Light/dark toggle, with its "Switch to light/dark mode" label - website only since 2026-12-28:
+      the installed app follows the phone, so the bar under the bottom tabs always matches
 - [x] Installed-app bottom tabs Queue / Collection / Scan with icons and current-page marking
 - [x] Status bar colour follows the theme (light `#f4fafd`, dark `#0f1a23`); in the installed app
       after a rebuild, with the nav bar matching the bottom tabs
