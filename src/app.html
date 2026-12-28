@@ -5,7 +5,7 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="text-scale" content="scale" />
 		<link rel="manifest" href="/manifest.webmanifest" />
-		<meta name="theme-color" content="#111827" />
+		<meta name="theme-color" content="#f4fafd" />
 		<script>
 			// Runs before first paint so there's no flash of the wrong theme.
 			// Mirrors the fallback logic in $lib/theme.ts - kept inline (not
@@ -22,7 +22,7 @@
 				var dark = stored ? stored === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
 				document.documentElement.classList.toggle('dark', dark);
 				var meta = document.querySelector('meta[name="theme-color"]');
-				if (meta) meta.setAttribute('content', dark ? '#111827' : '#ffffff');
+				if (meta) meta.setAttribute('content', dark ? '#0f1a23' : '#f4fafd');
 			})();
 		</script>
 		%sveltekit.head%

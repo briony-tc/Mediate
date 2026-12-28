@@ -67,8 +67,9 @@ class MainActivity : AppCompatActivity() {
 	}
 
 	private fun launchTwa(url: String) {
-		// Colors the status bar and gesture-nav bar to match the page (see
-		// body's bg-white/dark:bg-gray-900 in layout.css) instead of leaving
+		// Colors the status bar and gesture-nav bar to match the page - the
+		// status bar the page background (--canvas in layout.css), the nav bar
+		// the bottom tab bar just above it (--surface) - instead of leaving
 		// them a mismatched near-black default. Confirmed on-device that a TWA
 		// does NOT dynamically pick up the page's own <meta name="theme-color">
 		// the way a regular Chrome tab does - without this, plain launch(Uri)
@@ -82,13 +83,13 @@ class MainActivity : AppCompatActivity() {
 		// in-app theme against their system setting.
 		val lightColors =
 			CustomTabColorSchemeParams.Builder()
-				.setToolbarColor(Color.WHITE)
+				.setToolbarColor(Color.parseColor("#f4fafd"))
 				.setNavigationBarColor(Color.WHITE)
 				.build()
 		val darkColors =
 			CustomTabColorSchemeParams.Builder()
-				.setToolbarColor(Color.parseColor("#111827"))
-				.setNavigationBarColor(Color.parseColor("#111827"))
+				.setToolbarColor(Color.parseColor("#0f1a23"))
+				.setNavigationBarColor(Color.parseColor("#172633"))
 				.build()
 		val builder =
 			TrustedWebActivityIntentBuilder(Uri.parse(url))

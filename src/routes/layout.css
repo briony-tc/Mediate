@@ -12,29 +12,307 @@
    without touching the regular web experience. */
 @custom-variant standalone (@media (display-mode: standalone));
 
+/* ---------------------------------------------------------------------------
+   "The Disc" theme - every colour the app uses is defined here, once, and
+   reached through the Tailwind colour names registered in @theme below
+   (bg-canvas, text-muted, bg-primary, ...). Taken from static/icons/
+   icon-512.png: pale blue disc, slate hub, coral ring. Text/background pairs
+   are tuned to at least WCAG AA (4.5:1) - the brand blue #1d9fdc and coral
+   #ff7058 are too light for text on white, so they're kept for graphics and
+   a deeper blue/red carries text and filled buttons instead.
+
+   The theme-color values (browser status bar) live in app.html and
+   src/lib/theme.ts and must match --canvas; the installed Android app's
+   bar colours (--canvas, and --surface for the nav bar) are in
+   android/.../MainActivity.kt.
+   ------------------------------------------------------------------------- */
+:root {
+	--canvas: #f4fafd;
+	--surface: #ffffff;
+	/* Soft fill for fields, chips, quiet buttons and the poster placeholder. */
+	--raised: #e6f3fa;
+	--raised-hover: #d6ebf7;
+	--edge: #c9dfec;
+	--tint: #cfeaf8;
+	/* Title text on the plain cover shown when a poster is missing. */
+	--cover-ink: #41596b;
+	--ink: #22323d;
+	--muted: #4b6376;
+	--slate: #41596b;
+	--on-slate: #ffffff;
+	--primary: #0b74aa;
+	--primary-hover: #09658f;
+	--on-primary: #ffffff;
+	--accent: #1d9fdc;
+	--link: #0b6a9c;
+	--coral: #ff7058;
+	--danger: #b8361f;
+	--danger-soft: #fdebe7;
+	--danger-soft-hover: #fbd9d1;
+	--on-danger: #ffffff;
+	--focus: #0b74aa;
+	--shadow: 0 1px 2px rgb(34 50 61 / 0.06), 0 6px 20px rgb(34 50 61 / 0.06);
+	--backdrop: rgb(15 26 35 / 0.45);
+
+	/* Statuses - each also carries its own icon and label (StatusBadge), so
+	   none of them relies on colour alone. */
+	--st-idle-bg: #e8eef2;
+	--st-idle-fg: #41596b;
+	--st-rip-bg: #dff1fb;
+	--st-rip-fg: #0b5f8f;
+	--st-warn-bg: #fff1d6;
+	--st-warn-fg: #8a5200;
+	--st-done-bg: #e3f6ea;
+	--st-done-fg: #1c6b3a;
+	--own-bg: #efeafc;
+	--own-fg: #5b3fa8;
+
+	/* The disc drawing (DiscArt) and its progress ring. */
+	--disc-body: #9fdcfa;
+	--disc-shine: #ffffff;
+	--disc-hub: #41596b;
+	--disc-hole: #ffffff;
+	--ring-fill: #1488c4;
+	--ring-empty: #d5e6ef;
+
+	/* Collection charts (LibraryStats) - their own data palette, unchanged. */
+	--series-blue: #2a78d6;
+	--series-orange: #eb6834;
+	--series-aqua: #1baf7a;
+	--series-yellow: #eda100;
+	--series-magenta: #e87ba4;
+	--series-green: #008300;
+	--status-good: #0ca30c;
+	--status-warning: #fab219;
+	--status-neutral: #9ca3af;
+	--chart-surface: var(--raised);
+	--tooltip-bg: var(--ink);
+	--tooltip-text: var(--surface);
+
+	color-scheme: light;
+}
+
+/* Deep-slate dark version - its own palette rather than an inversion: the
+   disc keeps its pale-blue body (dimmed) so it still reads as the icon.
+   .force-dark gives one part of the page (the camera viewfinder) the dark
+   palette whatever the theme. */
+:root.dark,
+.force-dark {
+	--canvas: #0f1a23;
+	--surface: #172633;
+	--raised: #203445;
+	--raised-hover: #2a4256;
+	--edge: #2f475a;
+	--tint: #1c3a50;
+	--cover-ink: #e4eef5;
+	--ink: #e4eef5;
+	--muted: #9db2c2;
+	--slate: #41596b;
+	--on-slate: #ffffff;
+	--primary: #4cb8ec;
+	--primary-hover: #74c8f1;
+	--on-primary: #062132;
+	--accent: #4cb8ec;
+	--link: #7cccf3;
+	--coral: #ff8a75;
+	--danger: #ff9a87;
+	--danger-soft: #3a2220;
+	--danger-soft-hover: #4b2a26;
+	--on-danger: #1f0d0a;
+	--focus: #74c8f1;
+	--shadow: none;
+	--backdrop: rgb(4 10 15 / 0.65);
+
+	--st-idle-bg: #263845;
+	--st-idle-fg: #c9d6e0;
+	--st-rip-bg: #123349;
+	--st-rip-fg: #9fdcff;
+	--st-warn-bg: #3d2e10;
+	--st-warn-fg: #ffd58a;
+	--st-done-bg: #143424;
+	--st-done-fg: #8fe0ad;
+	--own-bg: #2d2652;
+	--own-fg: #cdbcff;
+
+	--disc-body: #3f87ad;
+	--disc-shine: #cfeaf8;
+	--disc-hub: #22323d;
+	--disc-hole: #172633;
+	--ring-fill: #4cb8ec;
+	--ring-empty: #2a4256;
+
+	--series-blue: #3987e5;
+	--series-orange: #d95926;
+	--series-aqua: #199e70;
+	--series-yellow: #c98500;
+	--series-magenta: #d55181;
+	--series-green: #008300;
+
+	color-scheme: dark;
+}
+
+@theme inline {
+	--color-canvas: var(--canvas);
+	--color-surface: var(--surface);
+	--color-raised: var(--raised);
+	--color-raised-hover: var(--raised-hover);
+	--color-edge: var(--edge);
+	--color-tint: var(--tint);
+	--color-cover-ink: var(--cover-ink);
+	--color-ink: var(--ink);
+	--color-muted: var(--muted);
+	--color-slate: var(--slate);
+	--color-on-slate: var(--on-slate);
+	--color-primary: var(--primary);
+	--color-on-primary: var(--on-primary);
+	--color-accent: var(--accent);
+	--color-link: var(--link);
+	--color-coral: var(--coral);
+	--color-danger: var(--danger);
+	--color-danger-soft: var(--danger-soft);
+	--color-st-idle-bg: var(--st-idle-bg);
+	--color-st-idle-fg: var(--st-idle-fg);
+	--color-st-rip-bg: var(--st-rip-bg);
+	--color-st-rip-fg: var(--st-rip-fg);
+	--color-st-warn-bg: var(--st-warn-bg);
+	--color-st-warn-fg: var(--st-warn-fg);
+	--color-st-done-bg: var(--st-done-bg);
+	--color-st-done-fg: var(--st-done-fg);
+	--color-own-bg: var(--own-bg);
+	--color-own-fg: var(--own-fg);
+	--shadow-soft: var(--shadow);
+}
+
 @layer base {
-	:root {
-		color-scheme: light;
-	}
-	/* Tells the browser to render native form controls (select, input,
-	   dialog, scrollbars) with its own dark styling - without this, they
-	   silently stay light (e.g. a <select> keeps a white native background)
-	   even once everything else has switched, which is what made select/
-	   input text unreadable in dark mode. */
-	:root.dark {
-		color-scheme: dark;
+	html {
+		-webkit-tap-highlight-color: transparent;
 	}
 	body {
-		@apply bg-white text-gray-900 dark:bg-gray-900 dark:text-gray-100;
+		@apply bg-canvas font-sans text-ink antialiased;
 	}
-	/* One rule instead of adding dark: classes to every input/select
-	   individually across every page - color-scheme above already fixes
-	   native rendering, this just matches the app's own gray palette
-	   instead of leaving it to whatever the browser's dark form styling
-	   happens to look like. */
-	input,
-	select,
-	textarea {
-		@apply dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100;
+	:focus-visible {
+		outline: 2px solid var(--focus);
+		outline-offset: 2px;
+	}
+	a {
+		@apply text-link;
+	}
+	/* Native checkboxes/radios pick up the theme instead of browser blue. */
+	input[type='checkbox'],
+	input[type='radio'] {
+		accent-color: var(--primary);
+	}
+	dialog::backdrop {
+		background: var(--backdrop);
+	}
+}
+
+@layer components {
+	/* Large, bold page titles in the system font stack. */
+	.page-title {
+		@apply text-3xl font-extrabold tracking-tight sm:text-4xl;
+	}
+	.section-title {
+		@apply text-lg font-bold tracking-tight;
+	}
+
+	/* Soft-filled card - separated from the page by fill and space, not an
+	   outline. */
+	.card {
+		@apply rounded-2xl bg-surface p-4 shadow-soft;
+	}
+
+	/* Buttons: one .btn-primary per area; .btn-secondary for ordinary
+	   actions; .btn-quiet for Reset/Cancel/Close; .btn-danger for
+	   Remove/Delete and .btn-danger-solid for their final confirm. */
+	.btn {
+		@apply inline-flex min-h-10 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold whitespace-nowrap select-none max-sm:min-h-11;
+		transition:
+			background-color 120ms ease,
+			color 120ms ease,
+			transform 90ms ease;
+		touch-action: manipulation;
+	}
+	.btn:active:not(:disabled) {
+		transform: scale(0.96);
+	}
+	.btn:disabled {
+		@apply cursor-not-allowed opacity-50;
+	}
+	.btn-primary {
+		@apply bg-primary text-on-primary;
+	}
+	.btn-primary:hover:not(:disabled) {
+		background-color: var(--primary-hover);
+	}
+	.btn-secondary {
+		@apply bg-raised text-ink;
+	}
+	.btn-secondary:hover:not(:disabled),
+	.btn-quiet:hover:not(:disabled) {
+		background-color: var(--raised-hover);
+	}
+	.btn-secondary:active:not(:disabled),
+	.btn-quiet:active:not(:disabled) {
+		background-color: var(--edge);
+	}
+	.btn-quiet {
+		@apply bg-transparent text-muted;
+	}
+	.btn-danger {
+		@apply bg-danger-soft text-danger;
+	}
+	.btn-danger:hover:not(:disabled) {
+		background-color: var(--danger-soft-hover);
+	}
+	.btn-danger-solid {
+		background-color: var(--danger);
+		color: var(--on-danger);
+	}
+	.btn-sm {
+		@apply min-h-8 px-3 text-xs max-sm:min-h-11 max-sm:px-4 max-sm:text-sm;
+	}
+	.btn-icon {
+		@apply aspect-square max-sm:min-w-11;
+		min-width: 2.5rem;
+		padding-inline: 0;
+	}
+
+	/* Inputs and selects: soft fill and a faint tinted edge instead of a
+	   black outline. Native select arrows are kept (Chrome draws them on any
+	   background). */
+	.field {
+		@apply min-h-10 rounded-xl bg-raised px-3 text-sm text-ink placeholder:text-muted max-sm:min-h-11;
+		box-shadow: inset 0 0 0 1px var(--edge);
+		transition: box-shadow 120ms ease;
+	}
+	.field:focus-visible {
+		outline: 2px solid var(--focus);
+		outline-offset: 0;
+	}
+
+	.chip {
+		@apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold;
+	}
+}
+
+/* Any touch screen gets 44px targets, including a phone turned sideways
+   (wider than the sm breakpoint that the max-sm: sizes above use). */
+@media (pointer: coarse) {
+	.btn,
+	.btn-sm,
+	.field {
+		min-height: 2.75rem;
+	}
+	.btn-icon {
+		min-width: 2.75rem;
+	}
+}
+
+/* Small motion only - under reduced motion, presses don't shrink and panels
+   fade without sliding (see Sheet.svelte). */
+@media (prefers-reduced-motion: reduce) {
+	.btn:active:not(:disabled) {
+		transform: none;
 	}
 }

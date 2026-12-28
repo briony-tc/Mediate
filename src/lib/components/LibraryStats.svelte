@@ -75,30 +75,30 @@
      edge (see the four bottom-full/-translate-x-1/2 tooltips below) can
      overshoot the viewport on narrow screens - clip it here rather than let
      it create page-level horizontal scroll on mobile. -->
-<div class="viz-root space-y-6 overflow-x-clip rounded-md border p-4">
+<div class="viz-root space-y-6 overflow-x-clip">
 	{#if counts.total === 0}
-		<p class="text-sm text-gray-500">Stats will appear once you've scanned a few discs.</p>
+		<p class="text-sm text-muted">Stats will appear once you've scanned a few discs.</p>
 	{:else}
 		<div class="grid grid-cols-2 gap-4 sm:grid-cols-5">
 			<div>
 				<p class="text-2xl font-semibold">{counts.total}</p>
-				<p class="text-xs text-gray-500">Total discs</p>
+				<p class="text-xs text-muted">Total discs</p>
 			</div>
 			<div>
 				<p class="text-2xl font-semibold">{counts.not_started}</p>
-				<p class="text-xs text-gray-500">Not started</p>
+				<p class="text-xs text-muted">Not started</p>
 			</div>
 			<div>
 				<p class="text-2xl font-semibold">{counts.ripping}</p>
-				<p class="text-xs text-gray-500">Ripping</p>
+				<p class="text-xs text-muted">Ripping</p>
 			</div>
 			<div>
 				<p class="text-2xl font-semibold">{counts.staged}</p>
-				<p class="text-xs text-gray-500">Needs attention</p>
+				<p class="text-xs text-muted">Needs attention</p>
 			</div>
 			<div>
 				<p class="text-2xl font-semibold">{counts.complete}</p>
-				<p class="text-xs text-gray-500">Complete</p>
+				<p class="text-xs text-muted">Complete</p>
 			</div>
 		</div>
 
@@ -132,7 +132,7 @@
 					</button>
 				{/each}
 			</div>
-			<div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500">
+			<div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
 				{#each progressSegments as segment (segment.key)}
 					<span class="flex items-center gap-1.5">
 						<span class="inline-block h-2.5 w-2.5 rounded-full" style="background: {segment.color}"
@@ -172,7 +172,7 @@
 						</button>
 					{/each}
 				</div>
-				<div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500">
+				<div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
 					{#each mediaSegments as segment (segment.key)}
 						<span class="flex items-center gap-1.5">
 							<span
@@ -215,7 +215,7 @@
 						</button>
 					{/each}
 				</div>
-				<div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500">
+				<div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
 					{#each ownershipSegments as segment (segment.key)}
 						<span class="flex items-center gap-1.5">
 							<span
@@ -235,7 +235,7 @@
 				<div class="space-y-1.5">
 					{#each genres as genre, i (genre.genre)}
 						<div class="flex items-center gap-2 text-xs">
-							<span class="w-24 flex-none truncate text-gray-500">{genre.genre}</span>
+							<span class="w-24 flex-none truncate text-muted">{genre.genre}</span>
 							<div class="h-4 flex-1 overflow-hidden rounded-[4px] bg-[var(--chart-surface)]">
 								<div
 									class="h-full rounded-[4px]"
@@ -244,7 +244,7 @@
 									]};"
 								></div>
 							</div>
-							<span class="w-6 flex-none text-right text-gray-500">{genre.count}</span>
+							<span class="w-6 flex-none text-right text-muted">{genre.count}</span>
 						</div>
 					{/each}
 				</div>
@@ -277,7 +277,7 @@
 						</button>
 					{/each}
 				</div>
-				<div class="flex gap-1 text-[10px] text-gray-500">
+				<div class="flex gap-1 text-[10px] text-muted">
 					{#each weeks as week (week.start)}
 						<span class="flex-1 truncate text-center">{week.label}</span>
 					{/each}
@@ -286,31 +286,3 @@
 		{/if}
 	{/if}
 </div>
-
-<style>
-	.viz-root {
-		--series-blue: #2a78d6;
-		--series-orange: #eb6834;
-		--series-aqua: #1baf7a;
-		--series-yellow: #eda100;
-		--series-magenta: #e87ba4;
-		--series-green: #008300;
-		--status-good: #0ca30c;
-		--status-warning: #fab219;
-		--status-neutral: #9ca3af;
-		--chart-surface: #f3f4f6;
-		--tooltip-bg: #0b0b0b;
-		--tooltip-text: #ffffff;
-	}
-	:global(html.dark) .viz-root {
-		--series-blue: #3987e5;
-		--series-orange: #d95926;
-		--series-aqua: #199e70;
-		--series-yellow: #c98500;
-		--series-magenta: #d55181;
-		--series-green: #008300;
-		--chart-surface: #2c2c2a;
-		--tooltip-bg: #ffffff;
-		--tooltip-text: #0b0b0b;
-	}
-</style>
