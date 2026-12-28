@@ -76,11 +76,8 @@ class MainActivity : AppCompatActivity() {
 		// left the bars a fixed dark default regardless of page content, even
 		// with a correct live theme-color value set. That in turn means this
 		// can only follow the *phone's* system light/dark setting
-		// (COLOR_SCHEME_SYSTEM), not this app's own independent in-page toggle
-		// (see $lib/theme.ts) - there's no channel from JS back to this native
-		// launch call to know that choice before the page has even loaded. In
-		// practice the two agree unless someone's deliberately overridden the
-		// in-app theme against their system setting.
+		// (COLOR_SCHEME_SYSTEM), so the page does the same when installed and
+		// hides its own light/dark toggle (see $lib/theme.ts).
 		val lightColors =
 			CustomTabColorSchemeParams.Builder()
 				.setToolbarColor(Color.parseColor("#f4fafd"))

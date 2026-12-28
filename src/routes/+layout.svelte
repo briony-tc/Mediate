@@ -24,8 +24,14 @@
 	// sync with it so the button's icon matches on mount.
 	let dark = $state(false);
 	onMount(() => {
-		initTheme();
-		dark = isDark();
+		const syncTheme = () => {
+			initTheme();
+			dark = isDark();
+		};
+		syncTheme();
+		// The phone can switch while the app is open (e.g. at sunset).
+		const system = matchMedia('(prefers-color-scheme: dark)');
+		system.addEventListener('change', syncTheme);
 
 		// Push notifications (see enablePush() on the rip queue page) depend on
 		// this being registered first - SvelteKit builds src/service-worker.ts
@@ -33,6 +39,8 @@
 		if ('serviceWorker' in navigator) {
 			navigator.serviceWorker.register('/service-worker.js');
 		}
+
+		return () => system.removeEventListener('change', syncTheme);
 	});
 </script>
 
@@ -70,9 +78,10 @@
 			{/each}
 		</div>
 		<span class="hidden text-lg font-extrabold tracking-tight standalone:inline">Mediate</span>
+		<!-- Web only - the installed app follows the phone (see $lib/theme.ts). -->
 		<button
 			type="button"
-			class="btn btn-quiet btn-icon ml-auto"
+			class="btn btn-quiet btn-icon ml-auto standalone:hidden"
 			onclick={() => (dark = toggleTheme())}
 			aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
 			title={dark ? 'Switch to light mode' : 'Switch to dark mode'}
