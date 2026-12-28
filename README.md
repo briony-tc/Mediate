@@ -4,16 +4,22 @@ A self-hosted tracker for migrating a physical DVD/Blu-ray collection onto a [Je
 
 <table>
   <tr>
-    <td><img src="docs/screenshots/Collections_light.png" width="400" /></td>
-    <td><img src="docs/screenshots/Collections_list_light.png" width="400" /></td>
+    <td><img src="docs/screenshots/rip-queue-light.webp" alt="Rip Queue: a disc being ripped, and a held-back video to sort" width="400" /></td>
+    <td><img src="docs/screenshots/collection-light.webp" alt="Collection: a poster grid with each title&#39;s status" width="400" /></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/Scan_light.png" width="400" /></td>
-    <td><img src="docs/screenshots/Scan_search.png" width="400" /></td>
+    <td><img src="docs/screenshots/files-light.webp" alt="Files: watching a held-back video and choosing where it goes" width="400" /></td>
+    <td><img src="docs/screenshots/collection-dark.webp" alt="Collection in dark mode" width="400" /></td>
   </tr>
+</table>
+
+On a phone:
+
+<table>
   <tr>
-    <td><img src="docs/screenshots/Rip-queue_light.png"/></td>
-    <td><img src="docs/screenshots/Collections_dark-mode.png"/></td>
+    <td><img src="docs/screenshots/phone-rip-queue-light.webp" alt="Rip Queue on a phone" width="260" /></td>
+    <td><img src="docs/screenshots/phone-files-dark.webp" alt="Files on a phone in dark mode" width="260" /></td>
+    <td><img src="docs/screenshots/phone-scan-light.webp" alt="Scan on a phone, with Scan with camera" width="260" /></td>
   </tr>
 </table>
 
