@@ -26,6 +26,14 @@ A self-hosted tracker for migrating a physical DVD/Blu-ray collection onto a [Je
 
 Statuses: **not_started** (not yet ripped) → **staged** (ripped, not yet in Jellyfin) → **complete** (ripped, filed, and in Jellyfin).
 
+## Managing files
+
+The **Files** page browses your staging and Jellyfin folders. You can watch a video, move or rename files and folders, and delete leftovers. When a rip holds back a video that looks like bonus content, the Rip Queue links straight to it, with one-tap options to file it as bonus content or as the next episode.
+
+- Watching needs `ffmpeg` and `ffprobe`, because browsers can't play raw DVD/Blu-ray video. The Docker image includes them; for local development install them yourself. The video is converted as it plays, and nothing extra is saved.
+- Nothing is ever overwritten, a rip in progress can't be touched, and files can only be deleted from staging. To delete a library file, move it to staging first.
+- **Mediate has no login.** Anyone who can open it can move files and delete them from staging, so keep it on your home network or VPN, or put it behind a proxy that asks for a password.
+
 ## Prerequisites
 
 - Node.js 22+

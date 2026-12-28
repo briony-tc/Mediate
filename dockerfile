@@ -11,6 +11,8 @@ RUN npm run build
 
 FROM node:22-alpine
 WORKDIR /app
+# Converts rips to something a browser can play (the Files page).
+RUN apk add --no-cache ffmpeg
 COPY --from=build /app/build ./build
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/drizzle ./drizzle

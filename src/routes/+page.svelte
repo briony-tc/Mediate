@@ -461,6 +461,7 @@
 			<h2 class="section-title">Recent issues ({pipelineEvents.length})</h2>
 			<ul class="space-y-2">
 				{#each pipelineEvents as event (event.id)}
+					{@const heldBack = unmatched.find((u) => u.video && event.message.includes(u.path))}
 					<li class="flex gap-3 rounded-2xl bg-danger-soft p-4">
 						<svg
 							viewBox="0 0 20 20"
@@ -480,12 +481,17 @@
 							<p class="mt-1 text-xs text-muted">
 								{new Date(event.createdAt).toLocaleString()}
 							</p>
-							<button
-								class="btn btn-secondary btn-sm mt-2"
-								onclick={() => dismissPipelineEvent(event.id)}
-							>
-								Dismiss
-							</button>
+							<div class="mt-2 flex flex-wrap gap-2">
+								{#if heldBack}
+									<a href={heldBack.href} class="btn btn-primary btn-sm">Watch and sort</a>
+								{/if}
+								<button
+									class="btn btn-secondary btn-sm"
+									onclick={() => dismissPipelineEvent(event.id)}
+								>
+									Dismiss
+								</button>
+							</div>
 						</div>
 					</li>
 				{/each}
@@ -510,7 +516,11 @@
 						{/if}
 						<!-- Link and Ignore on one row; the picker takes what's left. -->
 						<div class="flex flex-wrap items-center gap-2 pt-1">
-							{#if linkableDiscs().length > 0}
+							<a href={file.href} class="btn btn-secondary">
+								{file.video ? 'Watch and sort' : 'Open'}
+							</a>
+							<!-- A disc is linked to a whole rip folder, never to one file in it. -->
+							{#if !file.video && linkableDiscs().length > 0}
 								<select
 									bind:value={selectedDiscId[file.id]}
 									aria-label="Disc for {file.path}"

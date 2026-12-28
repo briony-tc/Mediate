@@ -17,7 +17,7 @@ import { logPipelineEvent } from './pipelineEvents';
 
 export type PromoteResult = 'promoted' | 'needs_attention';
 
-function sanitizeForFilename(title: string): string {
+export function sanitizeForFilename(title: string): string {
 	return title.replace(/[/\\:*?"<>|]/g, '').trim();
 }
 
@@ -32,14 +32,14 @@ function movieFolderName(disc: Disc): string {
 	return disc.year ? `${safeTitle} (${disc.year})` : safeTitle;
 }
 
-function episodeFileName(title: string, season: number, episode: number): string {
+export function episodeFileName(title: string, season: number, episode: number): string {
 	const s = String(season).padStart(2, '0');
 	const e = String(episode).padStart(2, '0');
 	return `${title} - S${s}E${e}.mkv`;
 }
 
 /** Highest episode number already filed for this season, or 0 if none/folder is new. */
-function highestExistingEpisode(destDir: string, season: number): number {
+export function highestExistingEpisode(destDir: string, season: number): number {
 	let names: string[];
 	try {
 		names = readdirSync(destDir);
