@@ -37,4 +37,12 @@ describe('DiscArt.svelte', () => {
 		expect(ring.emptyRing).toBe(true);
 		expect(ring.body).toContain('aria-label="No title progress yet"');
 	});
+
+	it('says nothing to screen readers when only decoration (empty states, error page)', () => {
+		const { body } = render(DiscArt, { props: { decorative: true } });
+
+		expect(body).toContain('aria-hidden="true"');
+		expect(body).not.toContain('aria-label=');
+		expect(body).not.toContain('role="img"');
+	});
 });

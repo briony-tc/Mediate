@@ -443,7 +443,7 @@
 						: ''}"
 					data-testid="armed-hero"
 				>
-					<DiscArt size={heroes.ripping.length === 0 ? 168 : 88} />
+					<DiscArt size={heroes.ripping.length === 0 ? 168 : 88} decorative />
 					<div class="w-full min-w-0 flex-1 space-y-3">
 						<p class="text-sm break-words">
 							<span class="font-bold">Armed for next rip:</span>
@@ -541,7 +541,7 @@
 		<h2 class="section-title">Discs ({visibleDiscs.length} of {discStore.discs.length})</h2>
 		{#if discStore.discs.length === 0}
 			<div class="card flex flex-col items-center gap-3 py-8 text-center">
-				<DiscArt size={72} />
+				<DiscArt size={72} decorative />
 				<p class="text-sm text-muted">
 					No discs scanned yet. <a href="/scan" class="font-semibold underline">Scan one</a>.
 				</p>

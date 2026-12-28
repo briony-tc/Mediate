@@ -3,17 +3,21 @@
 
 	// The app icon's disc, drawn with a progress ring round the edge: one
 	// segment per title, filled as titles finish. total null (no update yet,
-	// or armed and waiting) draws the ring empty.
+	// or armed and waiting) draws the ring empty. decorative: just the
+	// picture (empty states, error page), hidden from screen readers rather
+	// than announced as "No title progress yet".
 	let {
 		completed = null,
 		total = null,
 		size = 160,
-		spinning = false
+		spinning = false,
+		decorative = false
 	}: {
 		completed?: number | null;
 		total?: number | null;
 		size?: number;
 		spinning?: boolean;
+		decorative?: boolean;
 	} = $props();
 
 	let segments = $derived(ringSegments(completed, total));
@@ -32,8 +36,9 @@
 	viewBox="0 0 200 200"
 	width={size}
 	height={size}
-	role="img"
-	aria-label={ringLabel(completed, total)}
+	role={decorative ? undefined : 'img'}
+	aria-label={decorative ? undefined : ringLabel(completed, total)}
+	aria-hidden={decorative ? 'true' : undefined}
 	class="disc-art flex-none"
 	data-testid="disc-art"
 >
