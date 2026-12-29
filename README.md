@@ -68,8 +68,8 @@ Run `npm run check` (typecheck) and `npm test` (unit tests) before opening a PR.
 ```bash
 cp .env.example .env
 # set WATCHMODE_API_KEY, RIP_WEBHOOK_SECRET, VAPID_* keys, and
-# STAGING_HOST_PATH / JELLYFIN_HOST_PATH (real host paths to your
-# staging and Jellyfin library folders)
+# MEDIA_HOST_PATH (the host folder that holds your staging/ and jellyfin/
+# folders - keep both inside it, so filing a rip is an instant move)
 docker compose up -d --build
 ```
 

@@ -13,10 +13,11 @@ services:
       - JELLYFIN_PATH=/media/jellyfin
     volumes:
       - media-library-db:/data
-      # Set STAGING_HOST_PATH / JELLYFIN_HOST_PATH in .env to the real host
-      # folders MakeMKV rips into and Jellyfin serves from.
-      - ${STAGING_HOST_PATH}:/media/staging
-      - ${JELLYFIN_HOST_PATH}:/media/jellyfin
+      # Set MEDIA_HOST_PATH in .env to the host folder that holds staging/
+      # (where MakeMKV rips to) and jellyfin/ (what Jellyfin serves). One
+      # mount, not one each: a file can't be renamed across two mounts, so
+      # filing a rip would copy it and freeze the app meanwhile.
+      - ${MEDIA_HOST_PATH:?set it in .env}:/media
     networks:
       - proxy
 

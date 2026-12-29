@@ -83,7 +83,7 @@ function findSizeOutlier(dir: string, names: string[]): string | null {
 
 /**
  * STAGING_PATH and JELLYFIN_PATH are expected to be on the same underlying
- * filesystem (confirmed on VIKI: both are subfolders of /mnt/storage/media),
+ * filesystem and, in Docker, inside one bind mount (see docker-compose.yml),
  * so a plain rename is normally an instant metadata-only move. Falling back
  * to copy+delete on EXDEV keeps this from hard-failing if that ever isn't
  * true (e.g. a differently laid out host).
@@ -215,7 +215,14 @@ export function promoteToJellyfin(disc: Disc, stagingFolderAbsolutePath: string)
 				// look at, same as any other unmatched staging file, rather than
 				// guessing whether it's disposable.
 				const outlierPath = join(stagingFolderAbsolutePath, outlierName);
-				db.insert(unmatchedFiles).values({ path: outlierPath, tree: 'staging' }).run();
+				// A same-named folder from an earlier rip may have left a notice here.
+				db.insert(unmatchedFiles)
+					.values({ path: outlierPath, tree: 'staging' })
+					.onConflictDoUpdate({
+						target: unmatchedFiles.path,
+						set: { resolution: 'unresolved', bestGuessDiscId: null, bestGuessScore: null }
+					})
+					.run();
 				logPipelineEvent(
 					'tv_bonus_content_excluded',
 					`"${outlierName}" from ${disc.title} looked like bonus content (much shorter than ` +
