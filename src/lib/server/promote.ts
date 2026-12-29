@@ -83,7 +83,7 @@ function findSizeOutlier(dir: string, names: string[]): string | null {
 
 /**
  * STAGING_PATH and JELLYFIN_PATH are expected to be on the same underlying
- * filesystem (confirmed on VIKI: both are subfolders of /mnt/storage/media),
+ * filesystem and, in Docker, inside one bind mount (see docker-compose.yml),
  * so a plain rename is normally an instant metadata-only move. Falling back
  * to copy+delete on EXDEV keeps this from hard-failing if that ever isn't
  * true (e.g. a differently laid out host).
