@@ -8,5 +8,6 @@
 	<string name="button_save">Save and open</string>
 	<string name="error_invalid_url">Enter a valid http:// or https:// address</string>
 	<string name="widget_nothing_in_progress">Nothing in progress</string>
+	<string name="channel_rips">Rips</string>
 	<string name="widget_not_configured">Tap to set up</string>
 </resources>

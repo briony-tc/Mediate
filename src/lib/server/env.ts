@@ -33,6 +33,10 @@ export const serverEnv = {
 	get VAPID_PRIVATE_KEY() {
 		return required('VAPID_PRIVATE_KEY');
 	},
+	/** Optional: a Firebase service account key file, for the Android app's notifications. */
+	get FIREBASE_KEY_PATH() {
+		return env.FIREBASE_KEY_PATH;
+	},
 	get VAPID_SUBJECT() {
 		return required('VAPID_SUBJECT');
 	}

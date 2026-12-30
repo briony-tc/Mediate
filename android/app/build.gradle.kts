@@ -5,6 +5,12 @@ plugins {
 	id("org.jetbrains.kotlin.android")
 }
 
+// Notifications through Firebase, only if you've added your own Firebase
+// project's google-services.json (gitignored) - see android/README.md.
+if (file("google-services.json").exists()) {
+	apply(plugin = "com.google.gms.google-services")
+}
+
 // Digital Asset Links declaration for a fully chromeless TWA window - see
 // android/README.md's "Optional: a fully chromeless window" section. Read
 // from local.properties (already gitignored, per-machine) rather than
@@ -31,8 +37,8 @@ android {
 		applicationId = "com.mediate.app"
 		minSdk = 26
 		targetSdk = 35
-		versionCode = 1
-		versionName = "1.0"
+		versionCode = 2
+		versionName = "1.1"
 		manifestPlaceholders["assetStatements"] = assetStatementsJson
 	}
 
@@ -62,7 +68,10 @@ dependencies {
 	implementation("androidx.browser:browser:1.8.0")
 	implementation("com.google.androidbrowserhelper:androidbrowserhelper:2.6.1")
 
-	// Background refresh for the home-screen widget.
+	// Notifications shown as this app's own rather than Chrome's.
+	implementation("com.google.firebase:firebase-messaging:25.0.1")
+
+	// Background work: refreshing the widget, signing up for notifications.
 	implementation("androidx.work:work-runtime-ktx:2.9.1")
 	implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
 }

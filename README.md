@@ -85,7 +85,7 @@ It was built against one specific homelab setup (MakeMKV running in a Docker con
 
 ## Android app (optional)
 
-`android/` is a Trusted Web Activity wrapper — a real installed Android app around this same web app, with a home-screen widget showing the currently armed/in-progress rip and working push notifications (reusing the Web Push setup above, no Firebase/Google account needed). The server address is entered on-device, not baked into the repo. See [`android/README.md`](android/README.md) for build/run instructions.
+`android/` is a Trusted Web Activity wrapper — a real installed Android app around this same web app, with a home-screen widget showing the currently armed/in-progress rip and push notifications (the Web Push setup above works as it is, shown as Chrome's; add your own Firebase project and they show as Mediate's). The server address is entered on-device, not baked into the repo. See [`android/README.md`](android/README.md) for build/run instructions.
 
 ## License
 

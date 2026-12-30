@@ -9,6 +9,9 @@ captures/
 .externalNativeBuild/
 .cxx/
 
+# From your own Firebase project - see README.md
+google-services.json
+
 # Signing keys - never commit these.
 *.jks
 *.keystore

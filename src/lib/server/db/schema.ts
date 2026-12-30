@@ -99,6 +99,14 @@ export const pushSubscriptions = sqliteTable('push_subscriptions', {
 		.$defaultFn(() => Date.now())
 });
 
+/** Phones with the Android app, by the address Firebase gave them - see fcm.ts. */
+export const pushDevices = sqliteTable('push_devices', {
+	token: text('token').primaryKey(),
+	createdAt: integer('created_at')
+		.notNull()
+		.$defaultFn(() => Date.now())
+});
+
 export const pipelineEvents = sqliteTable('pipeline_events', {
 	id: integer('id').primaryKey({ autoIncrement: true }),
 	// Closed enum (like scanEvents.outcome) so the UI can render a fixed set

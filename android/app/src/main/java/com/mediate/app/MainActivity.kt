@@ -1,11 +1,15 @@
 package com.mediate.app
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.widget.Button
 import android.widget.EditText
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.browser.customtabs.CustomTabColorSchemeParams
 import androidx.browser.customtabs.CustomTabsIntent
@@ -24,6 +28,10 @@ class MainActivity : AppCompatActivity() {
 
 	private var twaLauncher: TwaLauncher? = null
 
+	// Carries on into the app whatever the answer was.
+	private val askToNotify =
+		registerForActivityResult(ActivityResultContracts.RequestPermission()) { openSite() }
+
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 
@@ -31,8 +39,7 @@ class MainActivity : AppCompatActivity() {
 		val forceSettings = intent?.getBooleanExtra(EXTRA_FORCE_SETTINGS, false) ?: false
 
 		if (savedUrl != null && !forceSettings) {
-			launchTwa(savedUrl)
-			finish()
+			open()
 			return
 		}
 
@@ -48,9 +55,23 @@ class MainActivity : AppCompatActivity() {
 				return@setOnClickListener
 			}
 			ServerPrefs.setServerUrl(this, url)
-			launchTwa(url)
-			finish()
+			open()
 		}
+	}
+
+	/** Asks to send notifications if this build can, then opens the site. */
+	private fun open() {
+		val needsAsking =
+			PushRegisterWorker.isAvailable(this) &&
+				Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+				checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+		if (needsAsking) askToNotify.launch(Manifest.permission.POST_NOTIFICATIONS) else openSite()
+	}
+
+	private fun openSite() {
+		PushRegisterWorker.start(this)
+		ServerPrefs.getServerUrl(this)?.let(::launchTwa)
+		finish()
 	}
 
 	override fun onDestroy() {
