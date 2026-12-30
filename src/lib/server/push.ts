@@ -1,8 +1,9 @@
 import webPush from 'web-push';
 import { eq } from 'drizzle-orm';
 import { db } from './db';
-import { pushSubscriptions } from './db/schema';
+import { pushDevices, pushSubscriptions } from './db/schema';
 import { serverEnv } from './env';
+import { sendFcm } from './fcm';
 
 webPush.setVapidDetails(
 	serverEnv.VAPID_SUBJECT,
@@ -11,15 +12,22 @@ webPush.setVapidDetails(
 );
 
 /**
- * Sends a push notification to every subscribed browser. A subscription that
- * comes back 404/410 means the browser/OS has dropped it (uninstall, cleared
- * data, etc.) - those are pruned rather than retried forever.
+ * Sends a push notification to every phone with the Android app and every
+ * subscribed browser. One that's gone (uninstalled, cleared data, etc.) is
+ * pruned rather than retried forever.
  */
 export async function notifyAll(title: string, body: string): Promise<void> {
 	const subscriptions = db.select().from(pushSubscriptions).all();
 
-	await Promise.all(
-		subscriptions.map(async (sub) => {
+	const devices = db.select().from(pushDevices).all();
+
+	await Promise.all([
+		...devices.map(async ({ token }) => {
+			if ((await sendFcm(token, title, body)) === 'gone') {
+				db.delete(pushDevices).where(eq(pushDevices.token, token)).run();
+			}
+		}),
+		...subscriptions.map(async (sub) => {
 			try {
 				await webPush.sendNotification(
 					{
@@ -37,5 +45,5 @@ export async function notifyAll(title: string, body: string): Promise<void> {
 				}
 			}
 		})
-	);
+	]);
 }

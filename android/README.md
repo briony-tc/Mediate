@@ -7,8 +7,7 @@ embedded `WebView` doesn't support the Push API at all, so a plain WebView
 shell would silently break notifications. A TWA instead launches your
 phone's real, already-installed Chrome in a chromeless window, so the site's
 existing Web Push code (VAPID keys, `notifyAll()`, `src/service-worker.ts`)
-works completely unchanged — no Firebase, no Google account, no server-side
-notification code.
+works completely unchanged. Firebase is optional, see below.
 
 No server address is baked in anywhere — this repo is public, so the
 "connection string" (your Mediate server's URL) is something you type into
@@ -65,11 +64,21 @@ shown, this is expected.
 
 ## Enabling notifications
 
-Open the app once (it'll be showing the normal web page in the TWA), then
-use the existing **Enable notifications** button on the rip queue page and
-grant the permission when prompted. This is the same Web Push subscription
-flow as using the site in a regular browser — nothing Android-specific
-about it.
+There are two ways. Use one or the other on a phone, or everything arrives twice.
+
+**As Mediate's own, through Firebase** (needs a free Google Firebase project):
+
+1. In the [Firebase console](https://console.firebase.google.com), add an
+   Android app with the package name `com.mediate.app`. Download its
+   `google-services.json` into `android/app/` (gitignored) and rebuild.
+2. In Project settings > Service accounts, generate a private key. Keep it on
+   your server, out of git, and point `FIREBASE_KEY_PATH` at it (in Docker,
+   mount the file read-only).
+3. Open the app and allow notifications. It signs itself up.
+
+**Through Chrome, with no Firebase:** open the app, use the **Enable
+notifications** button on the rip queue page and allow it. It's the same Web
+Push as in a browser, so the phone shows them as Chrome's.
 
 ## Optional: a fully chromeless window
 

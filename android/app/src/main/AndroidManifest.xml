@@ -2,9 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
 	<uses-permission android:name="android.permission.INTERNET" />
-	<!-- Chrome shows the actual notification permission prompt/UI (it's a TWA,
-	     not a WebView), but this still has to be declared here too - Chrome
-	     checks the host app's own manifest for it on API 33+. -->
+	<!-- Asked for in MainActivity, for notifications through Firebase. -->
 	<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
 	<application
@@ -22,6 +20,11 @@
 		<meta-data
 			android:name="asset_statements"
 			android:value='${assetStatements}' />
+
+		<!-- How notifications through Firebase look (README, "Notifications") -->
+		<meta-data
+			android:name="com.google.firebase.messaging.default_notification_icon"
+			android:resource="@drawable/ic_stat_disc" />
 
 		<activity
 			android:name=".MainActivity"
